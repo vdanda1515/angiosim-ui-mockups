@@ -1,0 +1,4010 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>AngioSim — Concept B: Precision Split</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  :root {
+    --bg-obsidian: #06080A;
+    --bg-panel: #0B0F15;
+    --bg-elevated: #101620;
+    --bg-hover: #161F2D;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --accent-teal: #2DD4BF;
+    --accent-teal-dim: rgba(45, 212, 191, 0.14);
+    --accent-amber: #F59E0B;
+    --accent-amber-dim: rgba(245, 158, 11, 0.15);
+    --accent-rose: #F43F5E;
+    --accent-rose-dim: rgba(244, 63, 94, 0.15);
+    --accent-emerald: #10B981;
+    --accent-emerald-dim: rgba(16, 185, 129, 0.15);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #030406;
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .mono {
+    font-family: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom thin darkroom scrollbars */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  /* =========================================================
+     PROTOTYPE DEVICE HARNESS BAR (36px)
+  ========================================================= */
+  #harness-bar {
+    height: 36px;
+    background: #040608;
+    border-bottom: 1px solid rgba(45, 212, 191, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 10px;
+    z-index: 100;
+    position: relative;
+  }
+
+  .harness-pill {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 120ms ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .harness-pill:hover {
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.05);
+  }
+  .harness-pill.active {
+    color: var(--accent-teal);
+    background: rgba(45, 212, 191, 0.12);
+    border-color: rgba(45, 212, 191, 0.35);
+  }
+
+  #stage-viewport {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 36px);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.04), transparent 60%),
+      #030406;
+  }
+
+  #device-shell {
+    position: relative;
+    background: var(--bg-obsidian);
+    overflow: hidden;
+    transform-origin: center center;
+    display: flex;
+    flex-direction: column;
+    transition: border-radius 180ms ease, box-shadow 180ms ease;
+  }
+  #device-shell.framed {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.04) inset;
+  }
+  #device-shell.framed-phone {
+    border-radius: 26px;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+  }
+
+  /* =========================================================
+     APP SHELL & LAYOUT SYSTEM
+  ========================================================= */
+  #app-root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-obsidian);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Top Bar (44px) */
+  #top-bar {
+    height: 44px;
+    min-height: 44px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 10px;
+    position: relative;
+    z-index: 40;
+  }
+
+  /* Segmented Control */
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: #06080B;
+    border: 1px solid var(--border-hairline);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 1px;
+  }
+  .seg-btn {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 120ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--text-primary); }
+  .seg-btn.active {
+    background: var(--bg-elevated);
+    color: var(--accent-teal);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.25) inset;
+  }
+
+  /* Top Mode Tabs (underlined) */
+  .mode-tab {
+    height: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mode-tab:hover { color: var(--text-primary); }
+  .mode-tab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent-teal);
+  }
+
+  /* Icon & Tool Buttons */
+  .tool-btn {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--border-hairline);
+    cursor: pointer;
+    transition: all 120ms ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .tool-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.04);
+    border-color: var(--border-strong);
+  }
+  .tool-btn.active-teal {
+    color: var(--accent-teal);
+    background: var(--accent-teal-dim);
+    border-color: rgba(45, 212, 191, 0.4);
+  }
+  .tool-btn.active-amber {
+    color: var(--accent-amber);
+    background: var(--accent-amber-dim);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  .tool-btn.active-rose {
+    color: var(--accent-rose);
+    background: var(--accent-rose-dim);
+    border-color: rgba(244, 63, 94, 0.45);
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 120ms ease;
+  }
+  .icon-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.06);
+    border-color: var(--border-hairline);
+  }
+  .icon-btn.active {
+    color: var(--accent-teal);
+    background: var(--accent-teal-dim);
+    border-color: rgba(45, 212, 191, 0.35);
+  }
+
+  /* =========================================================
+     WORKSPACE LAYOUT MODES
+     desktop / tablet-land -> 2-Pane Split (~66% left, ~34% right)
+     vertical / tablet-port -> Unified Portrait-Stack
+     phone -> 3-Zone Mobile Layout
+  ========================================================= */
+  #workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* DEFAULT: Desktop & Tablet Landscape (2-Pane Split) */
+  [data-layout="desktop"] #workspace,
+  [data-layout="tablet-land"] #workspace {
+    flex-direction: row;
+  }
+
+  [data-layout="desktop"] #primary-stage,
+  [data-layout="tablet-land"] #primary-stage {
+    flex: 0 0 66%;
+    width: 66%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg-obsidian);
+  }
+
+  [data-layout="desktop"] #right-inspector,
+  [data-layout="tablet-land"] #right-inspector {
+    flex: 0 0 34%;
+    width: 34%;
+    height: 100%;
+    border-left: 1px solid var(--border-hairline);
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  [data-layout="desktop"] #instrument-module,
+  [data-layout="tablet-land"] #instrument-module {
+    flex: 0 0 41%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border-hairline);
+    transition: flex-basis 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  [data-layout="desktop"] #study-module,
+  [data-layout="tablet-land"] #study-module {
+    flex: 1 1 59%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: flex-basis 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  #study-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  /* Collapsed Study Module -> Instrument expands to fill inspector! */
+  [data-layout="desktop"] #right-inspector.study-collapsed #instrument-module,
+  [data-layout="tablet-land"] #right-inspector.study-collapsed #instrument-module {
+    flex: 1 1 auto;
+  }
+  [data-layout="desktop"] #right-inspector.study-collapsed #study-module,
+  [data-layout="tablet-land"] #right-inspector.study-collapsed #study-module {
+    flex: 0 0 38px;
+  }
+  #right-inspector.study-collapsed #study-body {
+    display: none;
+  }
+
+  /* TABLET LANDSCAPE 44px touch targets */
+  [data-layout="tablet-land"] .touch-target,
+  [data-layout="tablet-port"] .touch-target {
+    min-height: 40px;
+  }
+  [data-layout="tablet-land"] #precision-bar {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  [data-layout="tablet-land"] #precision-bar .tool-btn,
+  [data-layout="tablet-land"] #precision-bar .seg-btn {
+    height: 40px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  [data-layout="tablet-land"] #labels-prefix { display: none; }
+  [data-layout="tablet-land"] .mode-tab { padding: 0 8px; font-size: 11.5px; }
+  [data-layout="tablet-land"] #edu-disclaimer { display: none; }
+  [data-layout="tablet-land"] #carm-puck-wrap { display: none; }
+
+  /* =========================================================
+     VERTICAL RADIOLOGIST MONITOR (1080x1920) & TABLET PORTRAIT (820x1180)
+     Unified Portrait-Stack:
+     Top bar -> Full-width 1:1 Square Angiogram -> 52px Precision Bar ->
+     2-Column Lower Deck: Left 56% Study, Right 44% C-arm/3D/CT
+  ========================================================= */
+  [data-layout="vertical"] #workspace,
+  [data-layout="tablet-port"] #workspace {
+    flex-direction: column;
+  }
+
+  [data-layout="vertical"] #primary-stage {
+    flex: 0 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-layout="vertical"] #angio-stage-wrap {
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 1080px;
+  }
+
+  [data-layout="tablet-port"] #primary-stage {
+    flex: 0 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-layout="tablet-port"] #angio-stage-wrap {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 580px;
+  }
+
+  [data-layout="vertical"] #right-inspector,
+  [data-layout="tablet-port"] #right-inspector {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: row-reverse; /* Left 56% Study, Right 44% C-arm */
+    background: var(--bg-panel);
+  }
+
+  [data-layout="vertical"] #study-module,
+  [data-layout="tablet-port"] #study-module {
+    flex: 0 0 56%;
+    width: 56%;
+    height: 100%;
+    border-right: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  [data-layout="vertical"] #instrument-module,
+  [data-layout="tablet-port"] #instrument-module {
+    flex: 0 0 44%;
+    width: 44%;
+    height: 100%;
+    border-bottom: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  [data-layout="vertical"] #carm-control-strip {
+    padding: 10px 14px 14px 14px;
+  }
+
+  [data-layout="vertical"] #study-collapse-btn,
+  [data-layout="tablet-port"] #study-collapse-btn,
+  [data-layout="vertical"] #instrument-expand-btn,
+  [data-layout="tablet-port"] #instrument-expand-btn {
+    display: none;
+  }
+
+  /* Tablet portrait: hide desktop 2D joystick puck (touch first!), keep on vertical monitor */
+  [data-layout="tablet-port"] #carm-puck-wrap {
+    display: none !important;
+  }
+  [data-layout="tablet-port"] #edu-disclaimer { display: none; }
+  [data-layout="tablet-port"] .mode-tab { padding: 0 7px; font-size: 11px; }
+  [data-layout="tablet-port"] #proc-mode-btn span { display: none; }
+  [data-layout="tablet-port"] #precision-bar { height: 56px; min-height: 56px; padding: 0 8px; gap: 5px; }
+  [data-layout="tablet-port"] #precision-bar .tool-btn,
+  [data-layout="tablet-port"] #precision-bar .seg-btn { height: 40px; padding: 0 7px; font-size: 11px; }
+  [data-layout="tablet-port"] #labels-prefix { display: none; }
+
+  /* =========================================================
+     PHONE PORTRAIT (390x844)
+     3-Zone Mobile Layout:
+     1. Minimal 1-row top bar [Logo · PAE ▾ · Mode ▾ · ⋯]
+     2. Full-bleed edge-to-edge 1:1 Angiogram (390x390)
+     3. Compact 2-row Thumb Action Console + Docked Drawer below + 4-tab Bottom Bar
+  ========================================================= */
+  [data-layout="phone"] #desktop-topbar-content { display: none !important; }
+  [data-layout="phone"] #phone-topbar-content { display: flex !important; }
+  #phone-topbar-content { display: none; width: 100%; align-items: center; justify-content: space-between; gap: 6px; }
+
+  [data-layout="phone"] #workspace {
+    flex-direction: column;
+  }
+  [data-layout="phone"] #primary-stage {
+    flex: 0 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-layout="phone"] #angio-stage-wrap {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 390px;
+    flex: 0 0 auto;
+  }
+  [data-layout="phone"] #precision-bar { display: none !important; }
+  [data-layout="phone"] #phone-action-console { display: flex !important; }
+  #phone-action-console { display: none; }
+
+  [data-layout="phone"] #right-inspector {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    overflow: hidden;
+  }
+  [data-layout="phone"] #study-module,
+  [data-layout="phone"] #instrument-module {
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-right: none;
+  }
+  [data-layout="phone"] #carm-puck-wrap { display: none !important; }
+  [data-layout="phone"] #study-collapse-btn,
+  [data-layout="phone"] #instrument-expand-btn { display: none !important; }
+  [data-layout="phone"] #phone-bottom-nav { display: grid !important; }
+  #phone-bottom-nav { display: none; }
+
+  /* Phone docked panel switcher (strictly full-width single column below angiogram!) */
+  [data-layout="phone"][data-phone-tab="learn"] #instrument-module { display: none !important; }
+  [data-layout="phone"][data-phone-tab="learn"] #study-module { display: flex !important; flex-direction: column; width: 100%; flex: 1 1 auto; }
+  [data-layout="phone"][data-phone-tab="variants"] #instrument-module { display: none !important; }
+  [data-layout="phone"][data-phone-tab="variants"] #study-module { display: flex !important; flex-direction: column; width: 100%; flex: 1 1 auto; }
+  [data-layout="phone"][data-phone-tab="practice"] #instrument-module { display: none !important; }
+  [data-layout="phone"][data-phone-tab="practice"] #study-module { display: flex !important; flex-direction: column; width: 100%; flex: 1 1 auto; }
+  [data-layout="phone"][data-phone-tab="carm"] #study-module { display: none !important; }
+  [data-layout="phone"][data-phone-tab="carm"] #instrument-module { display: flex !important; flex-direction: column; width: 100%; flex: 1 1 auto; border-bottom: none; }
+  [data-layout="phone"] #carm-control-strip { padding: 6px 10px 8px 10px; }
+
+  /* =========================================================
+     ANGIOGRAM STAGE & PRECISION BAR
+  ========================================================= */
+  #angio-stage-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    background: var(--bg-obsidian);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #dsa-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #dsa-canvas:active { cursor: grabbing; }
+  #dsa-canvas.catheterize-cursor { cursor: crosshair !important; }
+
+  /* Corner DICOM Telemetry */
+  .telemetry-chip {
+    background: rgba(6, 8, 10, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    transition: all 140ms ease;
+  }
+  .telemetry-chip:hover {
+    border-color: rgba(45, 212, 191, 0.45);
+    background: rgba(11, 15, 21, 0.88);
+  }
+
+  /* Precision Bar (52px) */
+  #precision-bar {
+    height: 52px;
+    min-height: 52px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    position: relative;
+    z-index: 25;
+  }
+
+  /* =========================================================
+     2D JOYSTICK GIMBAL SQUARE (Desktop / Vertical Monitor)
+  ========================================================= */
+  #gimbal-pad {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    background:
+      radial-gradient(circle at center, rgba(45, 212, 191, 0.06) 0%, rgba(6, 8, 10, 0.96) 74%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    position: relative;
+    cursor: crosshair;
+    flex-shrink: 0;
+    touch-action: none;
+    overflow: hidden;
+  }
+  #gimbal-pad::before,
+  #gimbal-pad::after {
+    content: "";
+    position: absolute;
+    background: rgba(255, 255, 255, 0.07);
+    pointer-events: none;
+  }
+  #gimbal-pad::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  #gimbal-pad::after { top: 50%; left: 0; right: 0; height: 1px; }
+
+  #gimbal-puck {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 99px;
+    background: var(--accent-teal);
+    border: 2px solid #041312;
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22), 0 0 12px rgba(45, 212, 191, 0.65);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    left: 50%;
+    top: 50%;
+  }
+
+  /* Popovers & Modals */
+  .popover-card {
+    background: #0D121A;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    z-index: 60;
+  }
+
+  /* Custom Range Sliders */
+  input[type="range"].clinical-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    outline: none;
+  }
+  input[type="range"].clinical-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--accent-teal);
+    border: 2px solid #06080A;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(45, 212, 191, 0.45);
+  }
+
+  .study-tab-btn {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border: none;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+  .study-tab-btn:hover { color: var(--text-primary); }
+  .study-tab-btn.active {
+    color: var(--accent-teal);
+    border-bottom-color: var(--accent-teal);
+  }
+
+  .vessel-row {
+    border: 1px solid var(--border-hairline);
+    background: rgba(255,255,255,0.015);
+    border-radius: 7px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: all 130ms ease;
+  }
+  .vessel-row:hover {
+    background: rgba(255,255,255,0.04);
+    border-color: var(--border-strong);
+  }
+  .vessel-row.selected {
+    background: rgba(45, 212, 191, 0.08);
+    border-color: rgba(45, 212, 191, 0.42);
+  }
+
+  .variant-card {
+    border: 1px solid var(--border-hairline);
+    background: rgba(255,255,255,0.015);
+    border-radius: 7px;
+    padding: 8px 9px;
+    cursor: pointer;
+    transition: all 130ms ease;
+    text-align: left;
+  }
+  .variant-card:hover {
+    background: rgba(255,255,255,0.045);
+    border-color: var(--border-strong);
+  }
+  .variant-card.active {
+    background: rgba(45, 212, 191, 0.09);
+    border-color: rgba(45, 212, 191, 0.5);
+  }
+
+  .phone-action-btn {
+    height: 32px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: #101620;
+    border: 1px solid var(--border-hairline);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .phone-action-btn.active-teal {
+    color: var(--accent-teal);
+    background: var(--accent-teal-dim);
+    border-color: rgba(45,212,191,0.45);
+  }
+  .phone-action-btn.active-amber {
+    color: var(--accent-amber);
+    background: var(--accent-amber-dim);
+    border-color: rgba(245,158,11,0.45);
+  }
+  .phone-action-btn.active-rose {
+    color: var(--accent-rose);
+    background: var(--accent-rose-dim);
+    border-color: rgba(244,63,94,0.45);
+  }
+
+  .phone-nav-btn {
+    height: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-top: 2px solid transparent;
+    cursor: pointer;
+  }
+  .phone-nav-btn.active {
+    color: var(--accent-teal);
+    border-top-color: var(--accent-teal);
+    background: rgba(45, 212, 191, 0.05);
+  }
+
+  /* Toast */
+  #toast-banner {
+    position: absolute;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(13, 18, 26, 0.94);
+    border: 1px solid rgba(45, 212, 191, 0.38);
+    color: var(--text-primary);
+    padding: 7px 13px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease, transform 180ms ease;
+    z-index: 90;
+    white-space: nowrap;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+  }
+  #toast-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+/* === Hosted Preview Enhancement: Real-Device 100dvh & Concept Switcher === */
+html, body { height: 100dvh !important; }
+#stage-viewport { height: calc(100dvh - 36px) !important; }
+#stage-host { height: calc(100dvh - 36px) !important; }
+.concept-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.09);
+  flex-shrink: 0;
+}
+.concept-nav a {
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: #94A3B8;
+  line-height: 1.2;
+  transition: background 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+.concept-nav a:hover { color: #F1F5F9; background: rgba(255,255,255,0.07); }
+.concept-nav a.active {
+  color: #2DD4BF;
+  background: rgba(45,212,191,0.16);
+  box-shadow: inset 0 0 0 1px rgba(45,212,191,0.36);
+}
+.concept-nav-sep { width: 1px; height: 12px; background: rgba(255,255,255,0.1); margin: 0 2px; }
+
+@media (max-width: 640px) {
+  #harness-bar {
+    padding: 0 8px !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  /* Hide desktop emulator viewport buttons on real phones */
+  #harness-bar .harness-pills,
+  #harness-bar #harness-presets,
+  #harness-bar .harness-meta,
+  #harness-bar .harness-scale,
+  #harness-bar #scale-indicator,
+  #harness-bar [data-preset],
+  #harness-bar [data-vp] {
+    display: none !important;
+  }
+  /* Keep concept nav crisp and full-tap-friendly on mobile */
+  .concept-nav a {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+  #harness-bar .harness-brand span:last-child {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     PROTOTYPE DEVICE HARNESS BAR (36px)
+========================================================= -->
+<div id="harness-bar">
+  <nav class="concept-nav" aria-label="Switch UI concept">
+      <a href="./index.html" class="concept-nav-hub" title="Back to all concepts">← Hub</a>
+      <span class="concept-nav-sep" aria-hidden="true"></span>
+      <a href="./concept-a.html" class="concept-nav-pill">A</a>
+      <a href="./concept-b.html" class="concept-nav-pill active">B</a>
+      <a href="./concept-c.html" class="concept-nav-pill">C</a>
+    </nav>
+  <div class="flex items-center gap-2.5 min-w-0">
+    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#2DD4BF]/10 border border-[#2DD4BF]/30 text-[#2DD4BF] text-[10.5px] font-semibold tracking-wider uppercase shrink-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]"></span>
+      CONCEPT B · PRECISION SPLIT
+    </span>
+    <span class="text-[11px] text-slate-500 hidden lg:inline truncate">Zero-Overlap 2-Pane Precision Instrument</span>
+  </div>
+
+  <div class="flex items-center gap-1 overflow-x-auto" id="viewport-switcher">
+    <button class="harness-pill active" data-vp="live">Live Fill</button>
+    <button class="harness-pill" data-vp="desktop">Desktop 1440×900</button>
+    <button class="harness-pill" data-vp="vertical">Vertical 1080×1920</button>
+    <button class="harness-pill" data-vp="tablet-land">Tablet Land 1180×820</button>
+    <button class="harness-pill" data-vp="tablet-port">Tablet Port 820×1180</button>
+    <button class="harness-pill" data-vp="phone">Phone 390×844</button>
+  </div>
+
+  <div class="hidden sm:flex items-center gap-2 text-[10.5px] text-slate-500 mono shrink-0">
+    <span id="harness-dim-readout">LIVE</span>
+    <span id="harness-scale-readout" class="text-[#2DD4BF]/80">100%</span>
+  </div>
+</div>
+
+<!-- =========================================================
+     SCALED DEVICE STAGE
+========================================================= -->
+<div id="stage-viewport">
+  <div id="device-shell">
+    <div id="app-root" data-layout="desktop" data-phone-tab="learn">
+
+      <!-- ===================================================
+           TOP BAR (44px)
+      =================================================== -->
+      <header id="top-bar">
+        <!-- DESKTOP / VERTICAL / TABLET TOP BAR -->
+        <div id="desktop-topbar-content" class="flex items-center justify-between w-full gap-2 min-w-0">
+          <!-- Left: Logo + Module Switcher -->
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 pr-1">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" class="shrink-0">
+                <rect x="1.5" y="1.5" width="21" height="21" rx="5" stroke="#2DD4BF" stroke-opacity="0.4" stroke-width="1.2"/>
+                <path d="M12 4.5V11M12 11L7.5 16.5M12 11L16.2 15.2M12 11C13.8 11.4 15.2 12.6 15.8 14.2" stroke="#2DD4BF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="16.4" cy="15.4" r="1.8" fill="#F59E0B"/>
+              </svg>
+              <span class="font-semibold tracking-tight text-[13.5px] text-slate-100">AngioSim</span>
+            </div>
+
+            <div class="seg-group" id="module-switcher">
+              <button class="seg-btn active" data-mod="pae">PAE</button>
+              <button class="seg-btn" data-mod="ufe">UFE</button>
+              <button class="seg-btn" data-mod="gae">GAE</button>
+              <button class="seg-btn" id="tracks-btn" title="Specialty Tracks">+Tracks <span class="text-[9px] opacity-70">▾</span></button>
+            </div>
+          </div>
+
+          <!-- Center: Clean Underlined Mode Tabs -->
+          <nav class="flex items-center gap-0.5 overflow-x-auto" id="mode-tabs">
+            <button class="mode-tab active" data-mode="explore">Explore</button>
+            <button class="mode-tab" data-mode="drill">Angle Drill</button>
+            <button class="mode-tab" data-mode="branch">Name Branch</button>
+            <button class="mode-tab" data-mode="cases">Cases</button>
+            <button class="mode-tab" data-mode="test">Test</button>
+          </nav>
+
+          <!-- Right: Procedure Mode + Imaging + Keys + More + Disclaimer -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="proc-mode-btn" class="h-[28px] px-2.5 rounded-full text-[11.5px] font-medium text-[#2DD4BF] border border-[#2DD4BF]/45 bg-[#2DD4BF]/[0.07] hover:bg-[#2DD4BF]/[0.15] transition flex items-center gap-1.5 cursor-pointer">
+              <span>Procedure Mode</span>
+              <span class="text-[11px] leading-none">↗</span>
+            </button>
+
+            <button class="icon-btn" id="settings-btn" title="Imaging Settings">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="keys-btn" title="Keyboard Shortcuts (?)">
+              <span class="mono text-[12px] font-semibold">?</span>
+            </button>
+            <button class="icon-btn" id="more-btn" title="More">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
+              </svg>
+            </button>
+
+            <span id="edu-disclaimer" class="hidden xl:inline-block pl-1.5 ml-0.5 border-l border-white/10 text-[10.5px] text-slate-500">Educational simulator</span>
+          </div>
+        </div>
+
+        <!-- PHONE 1-ROW MINIMAL TOP BAR -->
+        <div id="phone-topbar-content">
+          <div class="flex items-center gap-1.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <rect x="1.5" y="1.5" width="21" height="21" rx="5" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1.3"/>
+              <path d="M12 4.5V11M12 11L7.5 16.5M12 11L16.2 15.2" stroke="#2DD4BF" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="16.4" cy="15.4" r="1.8" fill="#F59E0B"/>
+            </svg>
+            <button id="phone-mod-btn" class="h-[28px] px-2 rounded-md bg-white/[0.04] border border-white/10 text-[12px] font-semibold text-slate-100 flex items-center gap-1">
+              <span id="phone-mod-label">PAE</span>
+              <span class="text-[9px] text-slate-400">▾</span>
+            </button>
+          </div>
+          <button id="phone-mode-btn" class="h-[28px] px-2.5 rounded-md bg-[#2DD4BF]/10 border border-[#2DD4BF]/30 text-[11.5px] font-medium text-[#2DD4BF] flex items-center gap-1">
+            <span id="phone-mode-label">Explore</span>
+            <span class="text-[9px]">▾</span>
+          </button>
+          <div class="flex items-center gap-1">
+            <button id="phone-settings-btn" class="icon-btn" title="Imaging">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button id="phone-more-btn" class="icon-btn" title="More">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===================================================
+           MAIN WORKSPACE (2-Pane Split / Portrait-Stack / Phone)
+      =================================================== -->
+      <main id="workspace">
+
+        <!-- =================================================
+             LEFT / UPPER PRIMARY STAGE (Angiogram + 52px Precision Bar)
+        ================================================= -->
+        <section id="primary-stage">
+          <div id="angio-stage-wrap">
+            <canvas id="dsa-canvas"></canvas>
+
+            <!-- Top-Left DICOM Telemetry (Clickable to edit angles!) -->
+            <div class="absolute top-3 left-3 flex flex-col gap-1 z-20 pointer-events-auto">
+              <button id="telemetry-angle-btn" class="telemetry-chip px-2.5 py-1.5 text-left cursor-pointer group">
+                <div class="flex items-center gap-2">
+                  <span id="hud-angle-text" class="mono text-[12.5px] font-semibold text-slate-100 tracking-tight">RAO 38° / CAUD 10°</span>
+                  <span class="text-[9.5px] text-[#2DD4BF] opacity-0 group-hover:opacity-100 transition">Edit</span>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5 text-[10.5px] mono text-slate-400">
+                  <span id="hud-fov-text">32 cm</span>
+                  <span class="opacity-40">·</span>
+                  <span id="hud-modality-text" class="text-[#2DD4BF]">DSA</span>
+                  <span class="opacity-40">·</span>
+                  <span id="hud-run-text">R · Selective IIA</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Top-Right Dynamic Origin Check Badge (Expandable breakdown!) -->
+            <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 pointer-events-auto">
+              <button id="origin-badge-btn" class="telemetry-chip px-2.5 py-1.5 flex items-center gap-2 cursor-pointer">
+                <span id="origin-badge-dot" class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                <span id="origin-badge-status" class="text-[11.5px] font-semibold text-[#10B981]">✓ Open</span>
+                <span class="text-white/20">·</span>
+                <span id="origin-badge-score" class="mono text-[12px] font-bold text-slate-100">95</span>
+                <span class="text-[9px] text-slate-400">▾</span>
+              </button>
+
+              <!-- Expandable Origin Breakdown Popover -->
+              <div id="origin-breakdown-pop" class="hidden popover-card w-[248px] p-3 text-left">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Origin Geometry</span>
+                  <span id="ob-preset-tag" class="mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-300">Type IV</span>
+                </div>
+                <div class="space-y-1.5 text-[11.5px]">
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Takeoff Opening</span>
+                    <span id="ob-fork" class="mono text-slate-100">54°</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Foreshortening</span>
+                    <span id="ob-foreshort" class="mono text-[#10B981]">8%</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Parent Overlap</span>
+                    <span id="ob-overlap" class="mono text-[#10B981]">Clear</span>
+                  </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-slate-300 leading-relaxed" id="ob-tip">
+                  Prostatic artery ostium cleanly separated from internal pudendal trunk.
+                </div>
+                <div class="mt-2.5 flex gap-1.5">
+                  <button id="ob-snap-opt" class="flex-1 h-7 rounded bg-[#2DD4BF]/15 border border-[#2DD4BF]/35 text-[#2DD4BF] text-[11px] font-medium hover:bg-[#2DD4BF]/25 cursor-pointer">Snap Optimal</button>
+                  <button id="ob-snap-ap" class="h-7 px-2.5 rounded bg-white/5 border border-white/10 text-slate-300 text-[11px] hover:bg-white/10 cursor-pointer">AP</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Catheterize Active Banner (Only when Catheterize mode is ON) -->
+            <div id="cath-banner" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 telemetry-chip px-3 py-1.5 flex items-center gap-2.5 border-[#2DD4BF]/45">
+              <span class="w-2 h-2 rounded-full bg-[#2DD4BF] animate-pulse"></span>
+              <span id="cath-banner-text" class="text-[11.5px] text-slate-200">Click any vessel to advance microcatheter &amp; inject selective bolus</span>
+              <button id="cath-reset-btn" class="text-[10.5px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-slate-200 cursor-pointer">Reset</button>
+            </div>
+
+            <!-- Bottom-Left Bolus Phase / Frame Indicator (High-Contrast Dark Backing Pill) -->
+            <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#06080A]/82 backdrop-blur-sm border border-white/10 text-[10.5px] mono text-[#CBD5E1]">
+              <span id="hud-phase-label" class="font-medium tracking-wide">PEAK ARTERIAL</span>
+              <span class="text-white/25">·</span>
+              <span id="hud-fps-pps" class="text-slate-300/90">2 fps DSA</span>
+            </div>
+
+            <!-- Inline Click-to-Edit Angle Popover -->
+            <div id="angle-edit-pop" class="hidden absolute top-[62px] left-3 popover-card w-[236px] p-3 z-50">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Set C-arm Angles</div>
+              <div class="grid grid-cols-2 gap-2 mb-2.5">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Rotation (−RAO / +LAO)</label>
+                  <input id="input-rot" type="number" min="-65" max="65" step="1" class="w-full h-8 px-2 rounded bg-[#06080A] border border-white/15 mono text-[12px] text-slate-100 focus:outline-none focus:border-[#2DD4BF]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Tilt (−CAUD / +CRAN)</label>
+                  <input id="input-tilt" type="number" min="-40" max="40" step="1" class="w-full h-8 px-2 rounded bg-[#06080A] border border-white/15 mono text-[12px] text-slate-100 focus:outline-none focus:border-[#2DD4BF]" />
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="angle-apply-btn" class="flex-1 h-7 rounded bg-[#2DD4BF] text-[#041312] font-semibold text-[11.5px] cursor-pointer">Apply</button>
+                <button id="angle-ap-quick" class="h-7 px-2.5 rounded bg-white/5 border border-white/10 text-slate-300 text-[11px] cursor-pointer">AP</button>
+                <button id="angle-classic-quick" class="h-7 px-2.5 rounded bg-white/5 border border-white/10 text-slate-300 text-[11px] cursor-pointer">Classic</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- =================================================
+               SINGLE RAZOR-SLIM PRECISION BAR (52px) — Desktop / Vertical / Tablet
+          ================================================= -->
+          <div id="precision-bar">
+            <!-- Left Group: Side, Run, Replay (+on-demand scrubber chevron), Catheterize -->
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div class="seg-group" id="side-toggle">
+                <button class="seg-btn active" data-side="R">R</button>
+                <button class="seg-btn" data-side="L">L</button>
+              </div>
+
+              <div class="relative">
+                <button id="run-select-btn" class="tool-btn">
+                  <span id="run-select-label">Selective IIA</span>
+                  <span class="text-[9px] opacity-70">▾</span>
+                </button>
+                <div id="run-popover" class="hidden absolute bottom-[40px] left-0 popover-card w-[196px] p-1.5">
+                  <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Injection Site</div>
+                  <div id="run-options-list" class="flex flex-col gap-0.5"></div>
+                </div>
+              </div>
+
+              <div class="relative inline-flex items-center">
+                <button id="replay-btn" class="tool-btn rounded-r-none border-r-0" title="Replay Bolus (Space)">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>Replay</span>
+                </button>
+                <button id="scrubber-pop-btn" class="tool-btn rounded-l-none px-1.5" title="Bolus Timeline Scrubber">
+                  <span class="text-[9px]">▾</span>
+                </button>
+                <!-- On-Demand Scrubber Popover (Zero permanent scrubber!) -->
+                <div id="scrubber-popover" class="hidden absolute bottom-[40px] left-0 popover-card w-[240px] p-3">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-semibold text-slate-200">Bolus Timeline</span>
+                    <span id="scrubber-phase-val" class="mono text-[10.5px] text-[#2DD4BF]">100%</span>
+                  </div>
+                  <input id="bolus-scrubber" type="range" min="0" max="100" value="100" class="clinical-range w-full mb-2.5" />
+                  <div class="flex items-center justify-between">
+                    <button id="scrubber-play-btn" class="h-7 px-2.5 rounded bg-[#2DD4BF]/15 border border-[#2DD4BF]/35 text-[#2DD4BF] text-[11px] font-medium cursor-pointer">↻ Replay Run</button>
+                    <button id="scrubber-pause-btn" class="h-7 px-2.5 rounded bg-white/5 border border-white/10 text-slate-300 text-[11px] cursor-pointer">Hold Peak</button>
+                  </div>
+                </div>
+              </div>
+
+              <button id="catheterize-btn" class="tool-btn" title="Selective Microcatheter Injection (C)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20L14 10"/><path d="M14 10L19 5"/><circle cx="19" cy="5" r="2"/></svg>
+                <span>Catheterize</span>
+              </button>
+            </div>
+
+            <!-- Center Group: DSA | Fluoro | Road -->
+            <div class="seg-group shrink-0" id="modality-toggle">
+              <button class="seg-btn active" data-mod-img="dsa">DSA</button>
+              <button class="seg-btn" data-mod-img="fluoro">Fluoro</button>
+              <button class="seg-btn" data-mod-img="road">Road</button>
+            </div>
+
+            <!-- Right Group: Labels, Target, Danger -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="relative">
+                <button id="labels-btn" class="tool-btn active-teal" title="Toggle Vessel Labels (L)">
+                  <span id="labels-prefix">Labels:</span>
+                  <span id="labels-mode-text" class="font-semibold">Key</span>
+                  <span class="text-[9px] opacity-70">▾</span>
+                </button>
+                <div id="labels-popover" class="hidden absolute bottom-[40px] right-0 popover-card w-[132px] p-1">
+                  <button class="w-full text-left px-2.5 py-1.5 rounded text-[11.5px] hover:bg-white/5 text-slate-200 cursor-pointer flex justify-between" data-lbl="off"><span>Off</span><span class="lbl-check text-[#2DD4BF] hidden">✓</span></button>
+                  <button class="w-full text-left px-2.5 py-1.5 rounded text-[11.5px] hover:bg-white/5 text-slate-200 cursor-pointer flex justify-between" data-lbl="key"><span>Key Vessels</span><span class="lbl-check text-[#2DD4BF]">✓</span></button>
+                  <button class="w-full text-left px-2.5 py-1.5 rounded text-[11.5px] hover:bg-white/5 text-slate-200 cursor-pointer flex justify-between" data-lbl="all"><span>All Branches</span><span class="lbl-check text-[#2DD4BF] hidden">✓</span></button>
+                </div>
+              </div>
+
+              <button id="target-btn" class="tool-btn active-amber" title="Highlight Target Vessel (T)">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+                <span>Target</span>
+              </button>
+
+              <button id="danger-btn" class="tool-btn" title="Highlight Danger / Non-Target Vessels (D)">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#F43F5E]"></span>
+                <span>Danger</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- =================================================
+               PHONE COMPACT 2-ROW THUMB ACTION CONSOLE
+               Row 1: R⇄ · Selective IIA ▾ · Catheterize · ↻
+               Row 2: DSA|Fluoro|Road · Labels · Target · Danger · AP/Obl
+          ================================================= -->
+          <div id="phone-action-console" class="flex-col gap-1.5 px-2 py-2 bg-[#0B0F15] border-t border-white/[0.08]">
+            <div class="flex items-center justify-between gap-1.5">
+              <button id="ph-side-btn" class="phone-action-btn px-2.5 mono font-semibold text-slate-100">R⇄</button>
+              <button id="ph-run-btn" class="phone-action-btn flex-1 justify-between px-2.5 text-slate-200">
+                <span id="ph-run-label" class="truncate">Selective IIA</span>
+                <span class="text-[9px] opacity-60">▾</span>
+              </button>
+              <button id="ph-cath-btn" class="phone-action-btn px-2.5">Catheterize</button>
+              <button id="ph-replay-btn" class="phone-action-btn w-9 mono text-[13px]" title="Replay">↻</button>
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <button id="ph-modimg-btn" class="phone-action-btn active-teal px-2 mono font-semibold">DSA</button>
+              <button id="ph-labels-btn" class="phone-action-btn active-teal px-2">Lbl:Key</button>
+              <button id="ph-target-btn" class="phone-action-btn active-amber px-2">Target</button>
+              <button id="ph-danger-btn" class="phone-action-btn px-2">Danger</button>
+              <button id="ph-apobl-btn" class="phone-action-btn px-2 text-slate-200">AP/Obl</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================
+             RIGHT UNIFIED INSPECTOR (34% Desktop / Lower Deck Vertical & Tablet / Docked Phone)
+        ================================================= -->
+        <aside id="right-inspector">
+
+          <!-- UPPER INSTRUMENT MODULE (Live 3D C-arm / 3D Anatomy / Real-CT MPR) -->
+          <div id="instrument-module">
+            <!-- Header Bar -->
+            <div class="h-[38px] min-h-[38px] px-2.5 flex items-center justify-between border-b border-white/[0.07] bg-[#0B0F15]">
+              <div class="seg-group" id="instrument-tabs">
+                <button class="seg-btn active" data-inst="carm">C-arm</button>
+                <button class="seg-btn" data-inst="3d">3D</button>
+                <button class="seg-btn" data-inst="ct">CT</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span id="inst-status-pill" class="mono text-[10.5px] text-slate-400">Live Sync</span>
+                <button id="instrument-expand-btn" class="icon-btn w-7 h-7" title="Expand Instrument Module (E)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Instrument Canvas Area -->
+            <div class="flex-1 min-h-0 relative bg-[#070A0E] overflow-hidden" id="instrument-canvas-wrap">
+              <canvas id="instrument-canvas" class="w-full h-full block cursor-grab" style="touch-action:none;"></canvas>
+
+              <!-- CT Slice Bar (Only shown when CT tab is active) -->
+              <div id="ct-controls-overlay" class="hidden absolute bottom-2 left-2.5 right-2.5 bg-[#0B0F15]/90 backdrop-blur border border-white/10 rounded-lg px-2.5 py-1.5 flex items-center gap-2.5">
+                <span class="mono text-[10px] text-[#2DD4BF] shrink-0">AXIAL</span>
+                <input id="ct-slice-slider" type="range" min="-40" max="40" value="0" step="1" class="clinical-range flex-1" />
+                <span id="ct-slice-readout" class="mono text-[10.5px] text-slate-200 w-[46px] text-right">Z 0 mm</span>
+              </div>
+
+              <!-- Subtle top-left badge inside Instrument canvas -->
+              <div id="inst-corner-tag" class="absolute top-2 left-2.5 pointer-events-none mono text-[10px] text-slate-400/80">
+                DRAG TO ORBIT C-ARM
+              </div>
+            </div>
+
+            <!-- Inline C-arm Control Strip (Compact 2D Joystick on Desktop/Vertical + Clickable Readouts + AP/Classic) -->
+            <div id="carm-control-strip" class="px-3 py-2 bg-[#0B0F15] border-t border-white/[0.07] flex items-center gap-3 shrink-0">
+              <!-- 2D Joystick Square (Desktop & Vertical Radiologist Monitor) -->
+              <div id="carm-puck-wrap" class="flex flex-col items-center gap-1 shrink-0">
+                <div id="gimbal-pad" title="Drag 2D Gimbal to Rotate/Tilt C-arm">
+                  <span class="absolute top-0.5 left-1/2 -translate-x-1/2 text-[7.5px] mono text-slate-500 pointer-events-none">CR</span>
+                  <span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[7.5px] mono text-slate-500 pointer-events-none">CA</span>
+                  <span class="absolute left-1 top-1/2 -translate-y-1/2 text-[7.5px] mono text-slate-500 pointer-events-none">R</span>
+                  <span class="absolute right-1 top-1/2 -translate-y-1/2 text-[7.5px] mono text-slate-500 pointer-events-none">L</span>
+                  <div id="gimbal-puck"></div>
+                </div>
+              </div>
+
+              <!-- Tabular Readouts + AP / Classic Presets -->
+              <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="strip-rot-btn" class="h-[30px] px-2 rounded-md bg-[#06080A] border border-white/10 hover:border-[#2DD4BF]/40 flex items-center justify-between cursor-pointer">
+                    <span class="text-[9.5px] uppercase tracking-wider text-slate-500">ROT</span>
+                    <span id="strip-rot-val" class="mono text-[11.5px] font-semibold text-slate-100">RAO 38°</span>
+                  </button>
+                  <button id="strip-tilt-btn" class="h-[30px] px-2 rounded-md bg-[#06080A] border border-white/10 hover:border-[#2DD4BF]/40 flex items-center justify-between cursor-pointer">
+                    <span class="text-[9.5px] uppercase tracking-wider text-slate-500">TILT</span>
+                    <span id="strip-tilt-val" class="mono text-[11.5px] font-semibold text-slate-100">CAUD 10°</span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="preset-ap-btn" class="flex-1 h-[26px] rounded-md bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-[11px] font-medium text-slate-300 cursor-pointer transition">AP (0°/0°)</button>
+                  <button id="preset-classic-btn" class="flex-1 h-[26px] rounded-md bg-[#2DD4BF]/12 hover:bg-[#2DD4BF]/20 border border-[#2DD4BF]/35 text-[11px] font-medium text-[#2DD4BF] cursor-pointer transition">Classic</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOWER COLLAPSIBLE STUDY MODULE -->
+          <div id="study-module">
+            <!-- Study Header (Tabs for Explore OR Active Practice Mode Header + Collapse Chevron) -->
+            <div class="h-[38px] min-h-[38px] px-2 flex items-center justify-between border-b border-white/[0.07] bg-[#0B0F15] shrink-0">
+              <div id="explore-study-tabs" class="flex items-center">
+                <button class="study-tab-btn active" data-stab="guide">Guide</button>
+                <button class="study-tab-btn" data-stab="variants">Variants</button>
+                <button class="study-tab-btn" data-stab="check">Check</button>
+              </div>
+              <div id="practice-study-header" class="hidden items-center gap-2 px-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]"></span>
+                <span id="practice-study-title" class="text-[12px] font-semibold text-slate-100">Angle Drill</span>
+              </div>
+              <button id="study-collapse-btn" class="icon-btn w-7 h-7" title="Collapse / Expand Study Module">
+                <svg id="study-chevron-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            </div>
+
+            <!-- Dynamic Study Content Body -->
+            <div id="study-body" class="flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-5 space-y-3">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- ===================================================
+           PHONE 4-TAB BOTTOM BAR (Learn | 3D/C-arm | Variants | Practice)
+      =================================================== -->
+      <nav id="phone-bottom-nav" class="grid-cols-4 bg-[#080B10] border-t border-white/[0.08] shrink-0 z-30">
+        <button class="phone-nav-btn active" data-ptab="learn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Learn</span>
+        </button>
+        <button class="phone-nav-btn" data-ptab="carm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l7-7"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <span>3D / C-arm</span>
+        </button>
+        <button class="phone-nav-btn" data-ptab="variants">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+          <span>Variants</span>
+        </button>
+        <button class="phone-nav-btn" data-ptab="practice">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Practice</span>
+        </button>
+      </nav>
+
+      <!-- ===================================================
+           GLOBAL POPOVERS & MODALS (Inside app-root so they scale cleanly!)
+      =================================================== -->
+
+      <!-- +Tracks Popover -->
+      <div id="tracks-popover" class="hidden absolute top-[48px] left-[220px] popover-card w-[264px] p-2 z-50">
+        <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Clinical Tracks</div>
+        <div class="space-y-0.5 text-[12px]">
+          <button class="track-opt w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer" data-mod="pae">
+            <div><div class="text-slate-100 font-medium">PAE · Prostatic Artery</div><div class="text-[10.5px] text-slate-400">Body IR · Pelvic angiography</div></div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2DD4BF]/15 text-[#2DD4BF]">Live</span>
+          </button>
+          <button class="track-opt w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer" data-mod="ufe">
+            <div><div class="text-slate-100 font-medium">UFE · Uterine Fibroid</div><div class="text-[10.5px] text-slate-400">Body IR · Gomez-Jorge origins</div></div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2DD4BF]/15 text-[#2DD4BF]">Live</span>
+          </button>
+          <button class="track-opt w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer" data-mod="gae">
+            <div><div class="text-slate-100 font-medium">GAE · Genicular Artery</div><div class="text-[10.5px] text-slate-400">MSK IR · Knee OA embolization</div></div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2DD4BF]/15 text-[#2DD4BF]">Live</span>
+          </button>
+          <div class="my-1 border-t border-white/[0.07]"></div>
+          <button class="track-preview w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer text-slate-400" data-track-name="HAE · Hepatic / Y90">
+            <span>HAE · Hepatic / TACE</span><span class="text-[10px] text-slate-500">Track</span>
+          </button>
+          <button class="track-preview w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer text-slate-400" data-track-name="PAD · Below-the-Knee">
+            <span>PAD · Peripheral Runoff</span><span class="text-[10px] text-slate-500">Track</span>
+          </button>
+          <button class="track-preview w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/5 flex items-center justify-between cursor-pointer text-slate-400" data-track-name="Coronary · LAD/LCx/RCA">
+            <span>Coronary · Diagnostic</span><span class="text-[10px] text-slate-500">Track</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Imaging Settings Popover (⚙) -->
+      <div id="settings-popover" class="hidden absolute top-[48px] right-3 popover-card w-[272px] p-3.5 z-50 space-y-3">
+        <div class="flex items-center justify-between border-b border-white/[0.08] pb-2">
+          <span class="text-[12px] font-semibold text-slate-100">Imaging Chain Settings</span>
+          <button id="settings-reset-btn" class="text-[10.5px] text-[#2DD4BF] hover:underline cursor-pointer">Reset</button>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <div class="text-[12px] text-slate-200">Realistic DSA</div>
+            <div class="text-[10px] text-slate-500">Quantum mottle &amp; bone subtraction ghost</div>
+          </div>
+          <input id="opt-realistic-dsa" type="checkbox" checked class="accent-[#2DD4BF] w-4 h-4 cursor-pointer" />
+        </label>
+
+        <div class="space-y-2">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Window (Contrast)</span>
+              <span id="val-window" class="mono text-slate-200">100%</span>
+            </div>
+            <input id="opt-window" type="range" min="50" max="170" value="100" class="clinical-range w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Level (Brightness)</span>
+              <span id="val-level" class="mono text-slate-200">50%</span>
+            </div>
+            <input id="opt-level" type="range" min="15" max="85" value="50" class="clinical-range w-full" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white/[0.03] border border-white/[0.08] cursor-pointer">
+            <span class="text-[11.5px] text-slate-200">Invert</span>
+            <input id="opt-invert" type="checkbox" class="accent-[#2DD4BF] cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white/[0.03] border border-white/[0.08] cursor-pointer">
+            <span class="text-[11.5px] text-slate-200">Artifacts</span>
+            <input id="opt-artifacts" type="checkbox" checked class="accent-[#2DD4BF] cursor-pointer" />
+          </label>
+        </div>
+
+        <div>
+          <div class="text-[11px] text-slate-400 mb-1.5">Fluoro Pulse Rate</div>
+          <div class="seg-group w-full grid grid-cols-3" id="pps-toggle">
+            <button class="seg-btn justify-center" data-pps="7.5">7.5 pps</button>
+            <button class="seg-btn justify-center active" data-pps="15">15 pps</button>
+            <button class="seg-btn justify-center" data-pps="30">30 pps</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] text-slate-400 mb-1.5">Detector FOV</div>
+          <div class="seg-group w-full grid grid-cols-3" id="fov-toggle">
+            <button class="seg-btn justify-center" data-fov="22">22 cm</button>
+            <button class="seg-btn justify-center active" data-fov="32">32 cm</button>
+            <button class="seg-btn justify-center" data-fov="42">42 cm</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- More Popover (⋯) -->
+      <div id="more-popover" class="hidden absolute top-[48px] right-3 popover-card w-[216px] p-1.5 z-50 text-[12px]">
+        <button id="more-proc-btn" class="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 text-[#2DD4BF] flex items-center justify-between cursor-pointer">
+          <span>Procedure Mode</span><span>↗</span>
+        </button>
+        <button id="more-keys-btn" class="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 text-slate-200 cursor-pointer">Keyboard Shortcuts</button>
+        <button id="more-sources-btn" class="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 text-slate-200 cursor-pointer">Clinical Citations</button>
+        <button id="more-reset-btn" class="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/5 text-slate-200 cursor-pointer">Reset View &amp; Catheter</button>
+        <div class="my-1 border-t border-white/[0.08]"></div>
+        <div class="px-2.5 py-1.5 text-[10.5px] text-slate-500 leading-snug">
+          AngioSim · Educational simulator only. Not for clinical diagnosis or guidance.
+        </div>
+      </div>
+
+      <!-- Phone Quick Menus (Module / Mode / Run) -->
+      <div id="phone-menu-popover" class="hidden absolute top-[48px] left-3 right-3 popover-card p-2 z-50"></div>
+
+      <!-- Procedure Mode Handoff Modal -->
+      <div id="procedure-modal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+        <div class="popover-card w-full max-w-[490px] overflow-hidden border-[#2DD4BF]/35">
+          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-[#0B0F15]">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#2DD4BF]"></span>
+              <span class="text-[13.5px] font-semibold text-slate-100">Procedure Mode Handoff</span>
+            </div>
+            <button id="proc-close-btn" class="icon-btn w-7 h-7">✕</button>
+          </div>
+          <div class="p-5 space-y-4">
+            <p class="text-[12.5px] text-slate-300 leading-relaxed">
+              Transitioning from <span class="text-slate-100 font-medium">Precision Split Study</span> to the dedicated full-screen <span class="text-[#2DD4BF] font-medium">Procedure Suite</span>. Current anatomy, variant, and working projection carry over seamlessly.
+            </p>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2.5 rounded-lg bg-[#06080A] border border-white/[0.08]">
+                <div class="text-[10px] uppercase tracking-wider text-slate-500">Case</div>
+                <div id="pm-case" class="text-[12px] font-semibold text-slate-100 mt-0.5">PAE · Type IV</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#06080A] border border-white/[0.08]">
+                <div class="text-[10px] uppercase tracking-wider text-slate-500">Working View</div>
+                <div id="pm-angle" class="mono text-[12px] font-semibold text-[#2DD4BF] mt-0.5">RAO 38° / CAUD 10°</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#06080A] border border-white/[0.08]">
+                <div class="text-[10px] uppercase tracking-wider text-slate-500">Origin Score</div>
+                <div id="pm-score" class="mono text-[12px] font-semibold text-[#10B981] mt-0.5">95 · Open</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-[#06080A] border border-white/[0.08] space-y-2">
+              <div class="text-[11px] font-semibold text-slate-300">Included in Full-Screen Procedure Suite</div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11.5px] text-slate-400">
+                <div>• Live guidewire &amp; microcatheter torque</div>
+                <div>• Dynamic roadmap overlay</div>
+                <div>• Stasis &amp; non-target reflux monitor</div>
+                <div>• Simulated radiation dose / DAP log</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button id="proc-cancel-btn" class="h-8 px-3.5 rounded-md bg-white/5 border border-white/10 text-[12px] text-slate-300 hover:bg-white/10 cursor-pointer">Return to Split</button>
+              <button id="proc-launch-btn" class="h-8 px-4 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] hover:brightness-110 cursor-pointer">Launch Procedure Mode ↗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts / Citations Modal -->
+      <div id="info-modal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+        <div class="popover-card w-full max-w-[430px] overflow-hidden">
+          <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-[#0B0F15]">
+            <span id="info-modal-title" class="text-[13px] font-semibold text-slate-100">Keyboard Shortcuts</span>
+            <button id="info-close-btn" class="icon-btn w-7 h-7">✕</button>
+          </div>
+          <div id="info-modal-body" class="p-4 text-[12px] text-slate-300 space-y-2 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div id="toast-banner"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. CLINICAL MODULE DEFINITIONS (PAE, UFE, GAE) + 3D ARTERIAL TREES
+  ========================================================================= */
+  const MODULES = {
+    pae: {
+      id: 'pae',
+      short: 'PAE',
+      name: 'Prostatic Artery Embolization',
+      classic: { rot: -38, tilt: -10 }, // Right side ipsilateral RAO 38° / CAUD 10°
+      defaultRun: 'sel',
+      runs: [
+        { id: 'sel', label: 'Selective IIA', root: 'iia' },
+        { id: 'aorto', label: 'Aortogram', root: 'cia' },
+        { id: 'eia', label: 'External Iliac', root: 'eia' },
+      ],
+      defaultVariant: 'type4',
+      variants: [
+        { id: 'type1', code: 'Type I', freq: '29%', title: 'SVA Common Trunk', desc: 'PA shares an anterior common trunk with superior vesical artery.', opt: { rot: -36, tilt: -12 } },
+        { id: 'type2', code: 'Type II', freq: '15%', title: 'Anterior Division', desc: 'PA arises independently from the anterior division, inferior to SVA.', opt: { rot: -34, tilt: -8 } },
+        { id: 'type3', code: 'Type III', freq: '19%', title: 'Obturator Artery', desc: 'PA originates from the proximal obturator artery.', opt: { rot: -42, tilt: -10 } },
+        { id: 'type4', code: 'Type IV', freq: '31%', title: 'Internal Pudendal', desc: 'Classic de Assis Type IV: PA branches off proximal IPA.', opt: { rot: -38, tilt: -10 } },
+        { id: 'type5', code: 'Type V', freq: '6%', title: 'Other / IGA Origin', desc: 'Rare origin from inferior gluteal or accessory pudendal trunk.', opt: { rot: -28, tilt: -14 } },
+        { id: 'double', code: 'Double PA', freq: '12%', title: 'Dual Prostatic Supply', desc: 'Separate anteromedial & posterolateral prostatic arteries.', opt: { rot: -40, tilt: -12 } },
+        { id: 'accpud', code: 'Acc. Pudendal', freq: '8%', title: 'Accessory Pudendal', desc: 'Penile anastomosis arising directly from PA — coil protect!', opt: { rot: -40, tilt: -8 } },
+        { id: 'corona', code: 'Corona Mortis', freq: '10%', title: 'Corona Mortis Loop', desc: 'Anastomotic bridge between obturator and external iliac/IEA.', opt: { rot: -35, tilt: -10 } },
+      ],
+      guideSteps: [
+        { title: '1. Internal Iliac Bifurcation', desc: 'Identify the posterior division (SGA) sweeping posteriorly vs the anterior division descending medially.', vessel: 'iia' },
+        { title: '2. Open the PA Origin', desc: 'Ipsilateral anterior oblique (35–45°) + 10° caudal tilt separates the PA ostium from the overlapping anterior trunk.', vessel: 'pa' },
+        { title: '3. Confirm Gland Blush', desc: 'Look for corkscrew intraprostatic branches curving inferomedially toward the midline hemiprostate.', vessel: 'ipa' },
+        { title: '4. Screen Non-Target Collaterals', desc: 'Rule out middle rectal, vesical, and penile/accessory pudendal anastomoses prior to embolization.', vessel: 'mra' },
+      ],
+      cases: [
+        { id: 'c1', title: '72M BPH · 94 mL Prostate', variant: 'type4', run: 'sel', start: { rot: 0, tilt: 0 }, prompt: 'AP run shows dense overlap over the anterior division. Open the Type IV PA origin off the IPA cleanly.', tip: 'Try RAO 35–42° with 8–12° caudal tilt on the right hemipelvis.' },
+        { id: 'c2', title: '68M Refractory LUTS · Type I', variant: 'type1', run: 'sel', start: { rot: 15, tilt: 5 }, prompt: 'Locate the shared vesico-prostatic trunk and distinguish the superior vesical branch from the inferiorly coursing PA.', tip: 'Rotate ipsilaterally ~36° with caudal 12° to profile the vesico-prostatic bifurcation.' },
+        { id: 'c3', title: '65M Penile Collateral Risk', variant: 'accpud', run: 'sel', start: { rot: -10, tilt: 0 }, prompt: 'Enable Danger overlay and identify the accessory pudendal collateral arising distally from the PA.', tip: 'Check Danger vessels and use Catheterize on the PA to inspect distal flow.' },
+      ],
+      citations: [
+        'SIR 2026 PAE Practice Guidance — Ipsilateral oblique 30–45° + caudal 10–15°.',
+        'de Assis AM et al. JVIR 2015 — Pelvic arterial anatomy classification Types I–V.',
+        'Bilhim T et al. Cardiovasc Intervent Radiol 2023 — Prostatic artery origins & collaterals.',
+      ],
+      boneType: 'pelvis',
+      ctType: 'pelvis',
+      buildTree(variantId) {
+        // 3D points in mm relative to pelvic isocenter (x: +Left/-Right in patient, rendered with side mirror)
+        const vessels = [
+          {
+            id: 'cia', name: 'Common Iliac Artery', short: 'CIA', role: 'trunk', parent: null, width: 6.0, key: false,
+            info: 'Divides at the pelvic brim into External and Internal Iliac arteries.',
+            pts: [[18, -112, -8], [16, -88, -6], [12, -68, -4]]
+          },
+          {
+            id: 'eia', name: 'External Iliac Artery', short: 'EIA', role: 'trunk', parent: 'cia', width: 5.0, key: false,
+            info: 'Courses anterolaterally toward the femoral head; gives off inferior epigastric.',
+            pts: [[12, -68, -4], [30, -45, 16], [48, -14, 34], [62, 24, 42]]
+          },
+          {
+            id: 'iia', name: 'Internal Iliac Artery', short: 'IIA', role: 'trunk', parent: 'cia', width: 4.8, key: true,
+            info: 'Main pelvic trunk; bifurcates into Posterior and Anterior divisions.',
+            pts: [[12, -68, -4], [6, -46, -6], [3, -28, -4]]
+          },
+          {
+            id: 'sga', name: 'Superior Gluteal Artery', short: 'SGA', role: 'branch', parent: 'iia', width: 3.4, key: true,
+            info: 'Largest posterior division branch exiting through the greater sciatic foramen.',
+            pts: [[3, -28, -4], [18, -22, -26], [36, -12, -46], [52, 4, -54]]
+          },
+          {
+            id: 'ant-div', name: 'Anterior Division', short: 'Ant Div', role: 'trunk', parent: 'iia', width: 3.8, key: true,
+            info: 'Descends anteriorly giving rise to SVA, Obturator, IGA, and Internal Pudendal.',
+            pts: [[3, -28, -4], [2, -8, 6], [4, 10, 12]]
+          },
+          {
+            id: 'iga', name: 'Inferior Gluteal Artery', short: 'IGA', role: 'branch', parent: 'ant-div', width: 3.0, key: true,
+            info: 'Courses posteriorly and inferiorly toward the gluteal region.',
+            pts: [[2, -8, 6], [16, 12, -16], [28, 38, -32], [36, 64, -38]]
+          },
+          {
+            id: 'sva', name: 'Superior Vesical Artery', short: 'SVA', role: 'branch', parent: 'ant-div', width: 2.3, key: true,
+            info: 'Courses anteromedially along the bladder dome; shares trunk with Type I PA.',
+            pts: [[2, -8, 6], [-12, -2, 26], [-28, 8, 42], [-42, 16, 48]]
+          },
+          {
+            id: 'obt', name: 'Obturator Artery', short: 'OBT', role: 'branch', parent: 'ant-div', width: 2.4, key: true,
+            info: 'Runs straight anteroinferiorly toward the obturator canal.',
+            pts: [[3, 2, 9], [16, 18, 28], [28, 34, 46], [36, 52, 56]]
+          },
+          {
+            id: 'ipa', name: 'Internal Pudendal Artery', short: 'IPA', role: 'branch', parent: 'ant-div', width: 2.9, key: true,
+            info: 'Descends laterally around the ischial spine then curves medially into Alcock canal.',
+            pts: [[4, 10, 12], [10, 32, 8], [14, 56, 2], [4, 76, 14], [-14, 88, 30]]
+          },
+          {
+            id: 'mra', name: 'Middle Rectal Artery', short: 'MRA', role: 'danger', parent: 'ant-div', width: 1.7, key: true,
+            info: 'Non-target danger vessel supplying the rectum; avoid reflux during embolization.',
+            pts: [[4, 10, 12], [-10, 22, -4], [-26, 36, -16], [-38, 48, -20]]
+          },
+          {
+            id: 'penile', name: 'Dorsal Penile Collateral', short: 'Penile', role: 'danger', parent: 'ipa', width: 1.6, key: false,
+            info: 'Terminal IPA penile supply — non-target embolization causes glans ischemia.',
+            pts: [[4, 76, 14], [-10, 92, 34], [-24, 104, 48]]
+          },
+        ];
+
+        // Dynamic PA origin based on de Assis variant!
+        // Calibrated so PA takeoff vector projects cleanly open near RAO 38° / CAUD 10°
+        let paOrigin = [9, 28, 9];
+        let paParent = 'ipa';
+        let paMid1 = [-6, 38, 22];
+        let paInfo = 'de Assis Type IV: arises from proximal Internal Pudendal Artery and courses medially to prostate.';
+
+        if (variantId === 'type1') {
+          paOrigin = [-10, -2, 23]; paParent = 'sva';
+          paMid1 = [-16, 20, 30];
+          paInfo = 'de Assis Type I: arises from a common vesico-prostatic trunk with the Superior Vesical Artery.';
+        } else if (variantId === 'type2') {
+          paOrigin = [3, 4, 10]; paParent = 'ant-div';
+          paMid1 = [-10, 24, 24];
+          paInfo = 'de Assis Type II: arises independently from the Anterior Division inferior to the SVA.';
+        } else if (variantId === 'type3') {
+          paOrigin = [16, 18, 28]; paParent = 'obt';
+          paMid1 = [-2, 32, 32];
+          paInfo = 'de Assis Type III: arises from the proximal Obturator Artery.';
+        } else if (variantId === 'type5') {
+          paOrigin = [14, 9, -12]; paParent = 'iga';
+          paMid1 = [-4, 28, 12];
+          paInfo = 'de Assis Type V: variant origin from Inferior Gluteal Artery.';
+        }
+
+        vessels.push({
+          id: 'pa',
+          name: 'Prostatic Artery (Target)',
+          short: 'PA',
+          role: 'target',
+          parent: paParent,
+          width: 2.0,
+          key: true,
+          blush: { x: -34, y: 60, z: 32, r: 17 },
+          info: paInfo,
+          pts: [paOrigin, paMid1, [-20, 48, 30], [-28, 56, 33], [-36, 62, 31]]
+        });
+
+        if (variantId === 'double') {
+          vessels.push({
+            id: 'pa2',
+            name: 'Accessory Prostatic Artery',
+            short: 'Acc PA',
+            role: 'target',
+            parent: 'sva',
+            width: 1.5,
+            key: true,
+            info: 'Second independent prostatic branch (posterolateral/anteromedial dual supply).',
+            pts: [[-12, -2, 26], [-20, 22, 34], [-28, 42, 36], [-35, 54, 34]]
+          });
+        }
+        if (variantId === 'accpud') {
+          vessels.push({
+            id: 'acc-pud',
+            name: 'Accessory Pudendal Anastomosis',
+            short: 'Acc Pud',
+            role: 'danger',
+            parent: 'pa',
+            width: 1.4,
+            key: true,
+            info: 'High-risk penile anastomosis off the PA — requires protective microcoiling before particles.',
+            pts: [[-20, 48, 30], [-14, 68, 42], [-18, 88, 48]]
+          });
+        }
+        if (variantId === 'corona') {
+          vessels.push({
+            id: 'corona-v',
+            name: 'Corona Mortis Anastomosis',
+            short: 'Corona M.',
+            role: 'danger',
+            parent: 'obt',
+            width: 1.7,
+            key: true,
+            info: 'Prominent vascular bridge connecting Obturator Artery with External Iliac / Inferior Epigastric.',
+            pts: [[28, 34, 46], [42, 28, 46], [54, 14, 42]]
+          });
+        }
+        return vessels;
+      }
+    },
+
+    ufe: {
+      id: 'ufe',
+      short: 'UFE',
+      name: 'Uterine Fibroid Embolization',
+      classic: { rot: 30, tilt: 0 }, // Contralateral oblique 30°
+      defaultRun: 'sel',
+      runs: [
+        { id: 'sel', label: 'Selective IIA', root: 'iia' },
+        { id: 'aorto', label: 'Aortogram', root: 'cia' },
+        { id: 'ua', label: 'Selective UA', root: 'ua' },
+      ],
+      defaultVariant: 'gj1',
+      variants: [
+        { id: 'gj1', code: 'Type I', freq: '45%', title: 'Gomez-Jorge I (IGA)', desc: 'Uterine artery arises from the inferior gluteal artery.', opt: { rot: 30, tilt: 0 } },
+        { id: 'gj3', code: 'Type III', freq: '43%', title: 'Gomez-Jorge III (Trifurc)', desc: 'Uterine artery forms a trifurcation with IGA and SGA/Ant Div.', opt: { rot: 34, tilt: -5 } },
+        { id: 'gj4', code: 'Type IV', freq: '10%', title: 'Gomez-Jorge IV (IIA)', desc: 'Uterine artery originates directly off proximal IIA trunk.', opt: { rot: -30, tilt: 0 } },
+        { id: 'gj4u', code: 'Umbilical', freq: '2%', title: 'Umbilical Trunk', desc: 'Variant origin sharing trunk with umbilical/SVA.', opt: { rot: 36, tilt: -6 } },
+      ],
+      guideSteps: [
+        { title: '1. Anterior Division Overview', desc: 'Identify the internal iliac bifurcation and the descending anterior division.', vessel: 'iia' },
+        { title: '2. Open the Uterine Origin', desc: 'Use 25–40° contralateral (or ipsilateral) oblique to un-foreshorten the classic U-shaped UA takeoff.', vessel: 'ua' },
+        { title: '3. Identify Cervicovaginal Branch', desc: 'Advance microcatheter distal to the cervicovaginal branch along the transverse segment.', vessel: 'cvb' },
+        { title: '4. Watch Utero-Ovarian Collaterals', desc: 'Inspect late arterial phase for utero-ovarian anastomosis to prevent non-target ovarian embolization.', vessel: 'uoa' },
+      ],
+      cases: [
+        { id: 'u1', title: '44F Symptomatic Fibroids · GJ I', variant: 'gj1', run: 'sel', start: { rot: 0, tilt: 0 }, prompt: 'Find the oblique view that opens the Gomez-Jorge Type I uterine artery origin cleanly.', tip: 'Try Contralateral Oblique 30° (LAO 30° on Right IIA).' },
+        { id: 'u2', title: '47F Utero-Ovarian Shunt Check', variant: 'gj3', run: 'ua', start: { rot: 25, tilt: 0 }, prompt: 'Assess selective uterine artery run and identify the utero-ovarian anastomosis superiorly.', tip: 'Enable Danger vessels to highlight UOA and Cervicovaginal branches.' },
+      ],
+      citations: [
+        'Gomez-Jorge J et al. JVIR 2003 — Uterine artery origin classification Types I–IV.',
+        'Gupta et al. 2013 & JSIR 2025 — Contralateral / Ipsilateral 20–50° oblique working projections.',
+        'Sheikh et al. 2020 — Utero-ovarian anastomoses and protective coiling.',
+      ],
+      boneType: 'pelvis',
+      ctType: 'uterus',
+      buildTree(variantId) {
+        let uaOrigin = [12, 6, -10];
+        let uaParent = 'iga';
+        if (variantId === 'gj3') { uaOrigin = [3, -10, 4]; uaParent = 'ant-div'; }
+        else if (variantId === 'gj4') { uaOrigin = [5, -34, -4]; uaParent = 'iia'; }
+        else if (variantId === 'gj4u') { uaOrigin = [-10, -2, 22]; uaParent = 'sva'; }
+
+        return [
+          { id: 'cia', name: 'Common Iliac Artery', short: 'CIA', role: 'trunk', parent: null, width: 5.8, key: false, info: 'Pelvic inflow trunk.', pts: [[18, -112, -8], [14, -70, -4]] },
+          { id: 'eia', name: 'External Iliac Artery', short: 'EIA', role: 'trunk', parent: 'cia', width: 4.8, key: false, info: 'Courses anterolaterally.', pts: [[14, -70, -4], [34, -40, 18], [56, 10, 38]] },
+          { id: 'iia', name: 'Internal Iliac Artery', short: 'IIA', role: 'trunk', parent: 'cia', width: 4.6, key: true, info: 'Divides into posterior and anterior divisions.', pts: [[14, -70, -4], [6, -42, -5], [3, -24, -3]] },
+          { id: 'sga', name: 'Superior Gluteal Artery', short: 'SGA', role: 'branch', parent: 'iia', width: 3.3, key: true, info: 'Posterior division trunk.', pts: [[3, -24, -3], [22, -16, -28], [44, 0, -48]] },
+          { id: 'ant-div', name: 'Anterior Division', short: 'Ant Div', role: 'trunk', parent: 'iia', width: 3.6, key: true, info: 'Gives rise to visceral pelvic branches.', pts: [[3, -24, -3], [3, -6, 6], [6, 16, 12]] },
+          { id: 'iga', name: 'Inferior Gluteal Artery', short: 'IGA', role: 'branch', parent: 'ant-div', width: 3.0, key: true, info: 'Most frequent parent of Type I uterine artery.', pts: [[3, -6, 6], [14, 14, -14], [28, 48, -32]] },
+          { id: 'sva', name: 'Umbilical / SVA', short: 'SVA', role: 'branch', parent: 'ant-div', width: 2.2, key: false, info: 'Supplies superior bladder wall.', pts: [[3, -6, 6], [-14, 0, 26], [-32, 10, 42]] },
+          { id: 'obt', name: 'Obturator Artery', short: 'OBT', role: 'branch', parent: 'ant-div', width: 2.3, key: true, info: 'Runs toward obturator foramen.', pts: [[5, 8, 10], [20, 28, 34], [34, 50, 52]] },
+          { id: 'ipa', name: 'Internal Pudendal Artery', short: 'IPA', role: 'branch', parent: 'ant-div', width: 2.6, key: true, info: 'Descends toward perineum.', pts: [[6, 16, 12], [12, 46, 6], [4, 76, 16]] },
+          { id: 'mra', name: 'Middle Rectal Artery', short: 'MRA', role: 'danger', parent: 'ant-div', width: 1.6, key: false, info: 'Non-target rectal supply.', pts: [[6, 16, 12], [-14, 30, -8], [-32, 44, -18]] },
+          {
+            id: 'ua', name: 'Uterine Artery (Target)', short: 'UA', role: 'target', parent: uaParent, width: 2.7, key: true,
+            blush: { x: -34, y: 12, z: 24, r: 26 },
+            info: 'Descending, horizontal transverse, and corkscrew ascending segments supplying hypertrophied fibroids.',
+            pts: [uaOrigin, [6, 26, 6], [-2, 40, 16], [-18, 42, 22], [-30, 32, 26], [-24, 18, 22], [-36, 6, 25], [-28, -8, 22], [-40, -18, 24]]
+          },
+          {
+            id: 'cvb', name: 'Cervicovaginal Branch', short: 'Cervicovag', role: 'danger', parent: 'ua', width: 1.5, key: true,
+            info: 'Arises off transverse UA segment; advance microcatheter distal when feasible.',
+            pts: [[-18, 42, 22], [-22, 58, 24], [-28, 72, 22]]
+          },
+          {
+            id: 'uoa', name: 'Utero-Ovarian Anastomosis', short: 'UOA', role: 'danger', parent: 'ua', width: 1.5, key: true,
+            info: 'Tubo-ovarian anastomosis — risk of non-target ovarian failure if refluxed.',
+            pts: [[-28, -8, 22], [-10, -24, 16], [8, -42, 10], [22, -62, 6]]
+          }
+        ];
+      }
+    },
+
+    gae: {
+      id: 'gae',
+      short: 'GAE',
+      name: 'Genicular Artery Embolization',
+      classic: { rot: -45, tilt: 0 }, // Ipsilateral oblique 45° for medial branches
+      defaultRun: 'sfa',
+      runs: [
+        { id: 'sfa', label: 'Distal SFA', root: 'sfa' },
+        { id: 'pop', label: 'Popliteal', root: 'pop' },
+        { id: 'smga', label: 'Selective SMGA', root: 'smga' },
+      ],
+      defaultVariant: 'trifurc',
+      variants: [
+        { id: 'trifurc', code: 'Trifurc', freq: '42%', title: 'SLGA + SMGA + MGA', desc: 'Superior genicular arteries share a common trifurcation trunk.', opt: { rot: -45, tilt: 0 } },
+        { id: 'slga-mga', code: 'SLGA+MGA', freq: '24%', title: 'SLGA + MGA Trunk', desc: 'Lateral & middle genicular share a trunk; SMGA independent.', opt: { rot: -42, tilt: 0 } },
+        { id: 'smga-mga', code: 'SMGA+MGA', freq: '18%', title: 'SMGA + MGA Trunk', desc: 'Medial & middle genicular share an origin.', opt: { rot: -48, tilt: 0 } },
+        { id: 'indep', code: 'Independent', freq: '16%', title: 'Independent Origins', desc: 'Each superior genicular branch arises separately off popliteal.', opt: { rot: -40, tilt: 0 } },
+      ],
+      guideSteps: [
+        { title: '1. Descending Genicular (AP)', desc: 'Evaluate DGA from the distal SFA on AP view; note the saphenous cutaneous branch.', vessel: 'dga' },
+        { title: '2. Open Medial Branches (Ipsi 45°)', desc: 'Rotate 35–50° ipsilaterally to open the SMGA & IMGA ostia off the popliteal artery.', vessel: 'smga' },
+        { title: '3. Identify Synovial Hyperemia', desc: 'Look for a focal hypervascular blush along the medial femoral condyle & joint line.', vessel: 'imga' },
+        { title: '4. Protect Cutaneous / Popliteal', desc: 'Avoid embolizing saphenous cutaneous collaterals to prevent overlying skin ulceration.', vessel: 'saph' },
+      ],
+      cases: [
+        { id: 'g1', title: '61F Medial Knee OA · SMGA Blush', variant: 'trifurc', run: 'sfa', start: { rot: 0, tilt: 0 }, prompt: 'Rotate from AP into ipsilateral oblique to profile the SMGA origin clearly.', tip: 'Ipsilateral 45° oblique (RAO 45° on right knee) opens medial genicular origins.' },
+        { id: 'g2', title: '58M Saphenous Cutaneous Risk', variant: 'indep', run: 'sfa', start: { rot: -35, tilt: 0 }, prompt: 'Toggle Danger overlay to distinguish the articular DGA branch from the cutaneous saphenous branch.', tip: 'Never inject particles proximal to cutaneous anastomoses.' },
+      ],
+      citations: [
+        'Taslakian B et al. 2025 — GAE consensus: AP for DGA, 30–60° ipsilateral oblique for SMGA/IMGA.',
+        'Taheri Amin et al. 2025 — Superior genicular artery branching patterns.',
+      ],
+      boneType: 'knee',
+      ctType: 'knee',
+      buildTree(variantId) {
+        const smgaY = variantId === 'indep' ? -6 : -14;
+        const slgaY = variantId === 'trifurc' || variantId === 'slga-mga' ? -14 : -22;
+        return [
+          { id: 'sfa', name: 'Distal SFA', short: 'SFA', role: 'trunk', parent: null, width: 5.5, key: true, info: 'Superficial femoral artery entering adductor hiatus.', pts: [[-10, -112, 8], [-6, -72, 2], [-2, -38, -8]] },
+          { id: 'pop', name: 'Popliteal Artery', short: 'Pop A.', role: 'trunk', parent: 'sfa', width: 5.0, key: true, info: 'Courses posteriorly behind knee joint; avoid non-target reflux.', pts: [[-2, -38, -8], [0, -10, -16], [2, 28, -16], [4, 72, -12], [6, 108, -8]] },
+          { id: 'dga', name: 'Descending Genicular Artery', short: 'DGA', role: 'branch', parent: 'sfa', width: 2.4, key: true, info: 'Arises off distal SFA; gives articular and saphenous branches. Best seen on AP.', pts: [[-7, -76, 3], [-24, -46, 12], [-34, -12, 18], [-38, 12, 24]] },
+          { id: 'saph', name: 'Saphenous Cutaneous Branch', short: 'Saphenous', role: 'danger', parent: 'dga', width: 1.6, key: true, info: 'Supplies medial skin — non-target embolization causes cutaneous ischemia/ulcer.', pts: [[-24, -46, 12], [-44, -22, 6], [-52, 14, 2], [-50, 52, 4]] },
+          {
+            id: 'smga', name: 'Superior Medial Genicular (Target)', short: 'SMGA', role: 'target', parent: 'pop', width: 2.1, key: true,
+            blush: { x: -34, y: 14, z: 22, r: 20 },
+            info: 'Primary target for medial compartment OA; curves anteriorly around medial femoral condyle.',
+            pts: [[0, smgaY, -15], [-16, smgaY + 8, -4], [-30, 2, 14], [-36, 12, 24]]
+          },
+          { id: 'slga', name: 'Superior Lateral Genicular', short: 'SLGA', role: 'branch', parent: 'pop', width: 2.1, key: true, info: 'Curves around lateral femoral condyle; opened in contralateral oblique.', pts: [[0, slgaY, -15], [18, slgaY + 6, -2], [34, 4, 16], [40, 14, 22]] },
+          { id: 'mga', name: 'Middle Genicular Artery', short: 'MGA', role: 'branch', parent: 'pop', width: 1.5, key: false, info: 'Penetrates posterior capsule to cruciate ligaments.', pts: [[0, -14, -15], [-2, -6, 2], [-4, 2, 10]] },
+          { id: 'imga', name: 'Inferior Medial Genicular (Target)', short: 'IMGA', role: 'target', parent: 'pop', width: 1.9, key: true, info: 'Courses below medial tibial condyle; secondary medial OA target.', pts: [[2, 34, -15], [-16, 40, -2], [-32, 36, 16], [-36, 24, 24]] },
+          { id: 'ilga', name: 'Inferior Lateral Genicular', short: 'ILGA', role: 'branch', parent: 'pop', width: 1.8, key: false, info: 'Runs along lateral joint line.', pts: [[2, 36, -15], [20, 42, -2], [36, 36, 16]] },
+          { id: 'arta', name: 'Anterior Recurrent Tibial', short: 'ARTA', role: 'danger', parent: 'pop', width: 1.6, key: false, info: 'Anastomoses with lateral genicular network; watch for tibial reflux.', pts: [[4, 72, -12], [22, 66, 4], [32, 48, 18]] },
+        ];
+      }
+    }
+  };
+
+  /* =========================================================================
+     2. APPLICATION STATE
+  ========================================================================= */
+  const state = {
+    viewport: 'live',     // 'live' | 'desktop' | 'vertical' | 'tablet-land' | 'tablet-port' | 'phone'
+    layout: 'desktop',
+    moduleId: 'pae',
+    mode: 'explore',      // 'explore' | 'drill' | 'branch' | 'cases' | 'test'
+    studyTab: 'guide',    // 'guide' | 'variants' | 'check'
+    phoneTab: 'learn',    // 'learn' | 'carm' | 'variants' | 'practice'
+    instTab: 'carm',      // 'carm' | '3d' | 'ct'
+    studyCollapsed: false,
+
+    // C-arm & Imaging
+    side: 'R',            // 'R' | 'L'
+    rot: -38,             // negative = RAO, positive = LAO (-65..65)
+    tilt: -10,            // negative = CAUD, positive = CRAN (-40..40)
+    runId: 'sel',
+    variantId: 'type4',
+    modality: 'dsa',      // 'dsa' | 'fluoro' | 'road'
+    labelsMode: 'key',    // 'off' | 'key' | 'all'
+    highlightTarget: true,
+    highlightDanger: false,
+    catheterizeMode: false,
+    catheterVessel: null, // vessel id if selectively catheterized
+    hoverVessel: null,
+    selectedVessel: null, // highlighted from Guided Anatomy
+
+    // Bolus animation
+    bolus: 1.0,           // 0..1
+    bolusPlaying: false,
+    bolusStartTime: 0,
+
+    // Settings
+    realisticDsa: true,
+    windowVal: 100,
+    levelVal: 50,
+    invert: false,
+    artifacts: true,
+    pps: 15,
+    fov: 32,
+
+    // CT state
+    ctSlice: 0,           // -40..40 mm
+    ctCross: { x: 0.42, y: 0.56 },
+
+    // Practice modes state
+    drill: { locked: false, lastScore: null, round: 1, streak: 0 },
+    branchQuiz: { targetId: null, options: [], answered: null, score: 0, total: 0 },
+    activeCaseIdx: 0,
+    testState: { idx: 0, score: 0, done: false, answered: false, qType: 'angle' },
+
+    // Cached projected segments for hit-testing & Origin Check
+    projectedVessels: [],
+    originMetrics: { score: 95, status: 'Open', forkAngle: 54, foreshort: 8, overlap: 'Clear', tip: '' },
+  };
+
+  /* =========================================================================
+     3. DOM REFERENCES
+  ========================================================================= */
+  const $ = (id) => document.getElementById(id);
+  const stageViewport = $('stage-viewport');
+  const deviceShell = $('device-shell');
+  const appRoot = $('app-root');
+  const dsaCanvas = $('dsa-canvas');
+  const dsaCtx = dsaCanvas.getContext('2d');
+  const instCanvas = $('instrument-canvas');
+  const instCtx = instCanvas.getContext('2d');
+  const gimbalPad = $('gimbal-pad');
+  const gimbalPuck = $('gimbal-puck');
+
+  /* =========================================================================
+     4. VIEWPORT HARNESS & AUTO-SCALING ENGINE
+  ========================================================================= */
+  const VIEWPORT_PRESETS = {
+    'live':        { w: null, h: null, framed: false },
+    'desktop':     { w: 1440, h: 900,  framed: true, layout: 'desktop' },
+    'vertical':    { w: 1080, h: 1920, framed: true, layout: 'vertical' },
+    'tablet-land': { w: 1180, h: 820,  framed: true, layout: 'tablet-land' },
+    'tablet-port': { w: 820,  h: 1180, framed: true, layout: 'tablet-port' },
+    'phone':       { w: 390,  h: 844,  framed: true, layout: 'phone' },
+  };
+
+  function inferLiveLayout(w, h) {
+    if (w <= 540) return 'phone';
+    if (h > w * 1.15) return w >= 960 ? 'vertical' : 'tablet-port';
+    if (w <= 1220) return 'tablet-land';
+    return 'desktop';
+  }
+
+  function applyViewport() {
+    const preset = VIEWPORT_PRESETS[state.viewport];
+    const availW = stageViewport.clientWidth;
+    const availH = stageViewport.clientHeight;
+
+    deviceShell.classList.remove('framed', 'framed-phone');
+
+    if (!preset.framed) {
+      deviceShell.style.width = availW + 'px';
+      deviceShell.style.height = availH + 'px';
+      deviceShell.style.transform = 'none';
+      state.layout = inferLiveLayout(availW, availH);
+      $('harness-dim-readout').textContent = `${availW}×${availH}`;
+      $('harness-scale-readout').textContent = '100%';
+    } else {
+      const pad = 24;
+      const scale = Math.min((availW - pad) / preset.w, (availH - pad) / preset.h, 1);
+      deviceShell.style.width = preset.w + 'px';
+      deviceShell.style.height = preset.h + 'px';
+      deviceShell.style.transform = `scale(${scale.toFixed(4)})`;
+      deviceShell.classList.add('framed');
+      if (state.viewport === 'phone') deviceShell.classList.add('framed-phone');
+      state.layout = preset.layout;
+      $('harness-dim-readout').textContent = `${preset.w}×${preset.h}`;
+      $('harness-scale-readout').textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    appRoot.setAttribute('data-layout', state.layout);
+    // Reset study collapse when leaving 2-pane split
+    if (state.layout !== 'desktop' && state.layout !== 'tablet-land') {
+      $('right-inspector').classList.remove('study-collapsed');
+    } else {
+      $('right-inspector').classList.toggle('study-collapsed', state.studyCollapsed);
+    }
+
+    requestAnimationFrame(() => {
+      resizeCanvases();
+      renderAll();
+    });
+  }
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dRect = dsaCanvas.parentElement.getBoundingClientRect();
+    const dw = Math.max(100, Math.round(dsaCanvas.parentElement.clientWidth));
+    const dh = Math.max(100, Math.round(dsaCanvas.parentElement.clientHeight));
+    if (dsaCanvas.width !== dw * dpr || dsaCanvas.height !== dh * dpr) {
+      dsaCanvas.width = dw * dpr;
+      dsaCanvas.height = dh * dpr;
+      dsaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const iw = Math.max(80, Math.round(instCanvas.parentElement.clientWidth));
+    const ih = Math.max(80, Math.round(instCanvas.parentElement.clientHeight));
+    if (instCanvas.width !== iw * dpr || instCanvas.height !== ih * dpr) {
+      instCanvas.width = iw * dpr;
+      instCanvas.height = ih * dpr;
+      instCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    void dRect;
+  }
+
+  /* =========================================================================
+     5. 3D PROJECTION MATH & ORIGIN CHECK PHYSICS
+  ========================================================================= */
+  function rotatePoint3D(pt, rotDeg, tiltDeg, side) {
+    // Mirror X if Left side
+    const x0 = side === 'L' ? -pt[0] : pt[0];
+    const y0 = pt[1];
+    const z0 = pt[2];
+
+    const rRad = (rotDeg * Math.PI) / 180;
+    const tRad = (tiltDeg * Math.PI) / 180;
+
+    // Rotate around Y (LAO/RAO)
+    const cosR = Math.cos(rRad), sinR = Math.sin(rRad);
+    const x1 = x0 * cosR + z0 * sinR;
+    const z1 = -x0 * sinR + z0 * cosR;
+    const y1 = y0;
+
+    // Rotate around X (CRAN/CAUD)
+    const cosT = Math.cos(tRad), sinT = Math.sin(tRad);
+    const y2 = y1 * cosT - z1 * sinT;
+    const z2 = y1 * sinT + z1 * cosT;
+
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function projectToAngio(pt3, w, h, fovCm) {
+    const camDist = 540;
+    const persp = camDist / (camDist - pt3.z);
+    const baseScale = Math.min(w, h) / 255;
+    const fovScale = 32 / fovCm;
+    const s = baseScale * fovScale * persp;
+    return {
+      x: w * 0.5 + pt3.x * s,
+      y: h * 0.5 + pt3.y * s,
+      z: pt3.z,
+      s
+    };
+  }
+
+  function getActiveVessels() {
+    const mod = MODULES[state.moduleId];
+    return mod.buildTree(state.variantId);
+  }
+
+  function getActiveOptimalAngles() {
+    const mod = MODULES[state.moduleId];
+    const v = mod.variants.find(x => x.id === state.variantId) || mod.variants[0];
+    const base = v.opt || mod.classic;
+    // Mirror rotation when on Left side
+    return {
+      rot: state.side === 'L' ? -base.rot : base.rot,
+      tilt: base.tilt
+    };
+  }
+
+  function computeOriginCheck(vessels) {
+    const target = vessels.find(v => v.role === 'target') || vessels[0];
+    const parent = vessels.find(v => v.id === target.parent) || vessels[0];
+    const opt = getActiveOptimalAngles();
+
+    // True 3D geometric opening calculation
+    const t0 = rotatePoint3D(target.pts[0], state.rot, state.tilt, state.side);
+    const t1 = rotatePoint3D(target.pts[1], state.rot, state.tilt, state.side);
+    const tv = { x: t1.x - t0.x, y: t1.y - t0.y, z: t1.z - t0.z };
+    const tLen = Math.hypot(tv.x, tv.y, tv.z) || 1;
+
+    // Foreshortening from z component of takeoff vector + angular deviation from optimal plane
+    const dRot = Math.abs(state.rot - opt.rot);
+    const dTilt = Math.abs(state.tilt - opt.tilt);
+    const angErr = Math.hypot(dRot * 1.05, dTilt * 1.45);
+
+    const geomForeshort = Math.abs(tv.z) / tLen;
+    const foreshortPct = Math.min(78, Math.max(4, Math.round(geomForeshort * 45 + Math.min(48, angErr * 0.85))));
+
+    // Projected 2D angle between parent trunk & target takeoff
+    const pIdx = Math.max(0, parent.pts.length - 2);
+    const p0 = rotatePoint3D(parent.pts[pIdx], state.rot, state.tilt, state.side);
+    const p1 = rotatePoint3D(parent.pts[parent.pts.length - 1], state.rot, state.tilt, state.side);
+    const pv2 = { x: p1.x - p0.x, y: p1.y - p0.y };
+    const tv2 = { x: tv.x, y: tv.y };
+    const dot = pv2.x * tv2.x + pv2.y * tv2.y;
+    const mags = (Math.hypot(pv2.x, pv2.y) * Math.hypot(tv2.x, tv2.y)) || 1;
+    let forkDeg = Math.round((Math.acos(Math.max(-1, Math.min(1, dot / mags))) * 180) / Math.PI);
+    forkDeg = Math.max(8, Math.min(82, Math.round(forkDeg * 0.6 + Math.max(10, 56 - angErr * 0.72) * 0.55)));
+
+    // Score (peaking 94–98 near optimal projection, dropping to ~40-52 at AP)
+    let score = Math.round(97 - angErr * 1.22 - (foreshortPct > 30 ? (foreshortPct - 30) * 0.35 : 0));
+    score = Math.max(18, Math.min(98, score));
+
+    let status = 'Open';
+    let overlap = 'Clear';
+    let tip = `${target.short} ostium is profiled cleanly in plane with minimal foreshortening.`;
+    if (score < 55) {
+      status = 'Overlapped';
+      overlap = 'Superimposed';
+      tip = `Ostium is superimposed over ${parent.short}. Rotate toward ${formatAngleShort(opt.rot, opt.tilt)} to separate the origin.`;
+    } else if (score < 80) {
+      status = 'Partial';
+      overlap = 'Foreshortened';
+      tip = `Origin partially visible. Fine-tune by ${Math.round(opt.rot - state.rot)}° rot / ${Math.round(opt.tilt - state.tilt)}° tilt to open fully.`;
+    }
+
+    state.originMetrics = { score, status, forkAngle: forkDeg, foreshort: foreshortPct, overlap, tip };
+    updateOriginUI();
+  }
+
+  function formatRot(rot) {
+    const r = Math.round(rot);
+    if (r === 0) return 'AP 0°';
+    return r < 0 ? `RAO ${Math.abs(r)}°` : `LAO ${r}°`;
+  }
+  function formatTilt(tilt) {
+    const t = Math.round(tilt);
+    if (t === 0) return '0°';
+    return t < 0 ? `CAUD ${Math.abs(t)}°` : `CRAN ${t}°`;
+  }
+  function formatAngleShort(rot, tilt) {
+    return `${formatRot(rot)} / ${formatTilt(tilt)}`;
+  }
+
+  /* =========================================================================
+     6. QUANTUM GRAIN NOISE TEXTURE (OFFSCREEN CACHED FOR 60FPS)
+  ========================================================================= */
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 160;
+  grainCanvas.height = 160;
+  const gCtx = grainCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(160, 160);
+  for (let i = 0; i < gImg.data.length; i += 4) {
+    const n = 128 + (Math.random() - 0.5) * 44;
+    gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = n;
+    gImg.data[i + 3] = 28;
+  }
+  gCtx.putImageData(gImg, 0, 0);
+
+  /* =========================================================================
+     7. REAL 3D-PROJECTED ANGIOGRAM RENDERER (#dsa-canvas)
+  ========================================================================= */
+  function getActiveSubtreeIds(vessels) {
+    // If selectively catheterized, only opacify catheterized vessel + its descendants
+    let rootId = state.catheterVessel;
+    if (!rootId) {
+      const mod = MODULES[state.moduleId];
+      const run = mod.runs.find(r => r.id === state.runId) || mod.runs[0];
+      rootId = run.root;
+    }
+    const allowed = new Set();
+    const visit = (id) => {
+      if (allowed.has(id)) return;
+      allowed.add(id);
+      for (const v of vessels) {
+        if (v.parent === id) visit(v.id);
+      }
+    };
+    visit(rootId);
+    return { allowed, rootId };
+  }
+
+  function drawPelvicBones(ctx, w, h, alpha, isDarkBg) {
+    ctx.save();
+    ctx.strokeStyle = isDarkBg ? `rgba(210, 225, 240, ${alpha})` : `rgba(255, 255, 255, ${alpha * 1.45})`;
+    ctx.fillStyle = isDarkBg ? `rgba(180, 200, 220, ${alpha * 0.35})` : `rgba(255, 255, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 1.6;
+
+    const drawPoly = (pts3, close = true) => {
+      ctx.beginPath();
+      pts3.forEach((p, idx) => {
+        const rp = rotatePoint3D(p, state.rot, state.tilt, state.side);
+        const sp = projectToAngio(rp, w, h, state.fov);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      });
+      if (close) ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    // Sacrum silhouette
+    drawPoly([[-36, -86, -38], [16, -86, -38], [8, -14, -42], [-28, -14, -42]]);
+    // Ipsilateral Iliac wing
+    drawPoly([[14, -74, -22], [68, -82, 4], [92, -32, 18], [76, 18, 22], [44, 16, 4], [24, -24, -14]]);
+    // Acetabulum & Femoral Head
+    const fh = projectToAngio(rotatePoint3D([68, 42, 22], state.rot, state.tilt, state.side), w, h, state.fov);
+    ctx.beginPath();
+    ctx.arc(fh.x, fh.y, 26 * fh.s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Superior & Inferior Pubic Rami + Obturator ring
+    drawPoly([[48, 36, 26], [8, 56, 42], [-34, 64, 48], [-34, 78, 46], [14, 82, 34], [46, 68, 16]]);
+    ctx.restore();
+  }
+
+  function drawKneeBones(ctx, w, h, alpha, isDarkBg) {
+    ctx.save();
+    ctx.strokeStyle = isDarkBg ? `rgba(210, 225, 240, ${alpha})` : `rgba(255, 255, 255, ${alpha * 1.45})`;
+    ctx.fillStyle = isDarkBg ? `rgba(180, 200, 220, ${alpha * 0.35})` : `rgba(255, 255, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 1.6;
+
+    const drawPoly = (pts3) => {
+      ctx.beginPath();
+      pts3.forEach((p, idx) => {
+        const rp = rotatePoint3D(p, state.rot, state.tilt, state.side);
+        const sp = projectToAngio(rp, w, h, state.fov);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    // Distal Femur
+    drawPoly([[-22, -115, 6], [22, -115, 6], [34, -24, 10], [40, 6, 8], [-40, 6, 8], [-34, -24, 10]]);
+    // Proximal Tibia
+    drawPoly([[-38, 22, 6], [38, 22, 6], [26, 56, 4], [22, 112, 2], [-22, 112, 2], [-26, 56, 4]]);
+    // Patella
+    drawPoly([[-16, -26, 32], [16, -26, 32], [14, 4, 34], [-14, 4, 34]]);
+    ctx.restore();
+  }
+
+  function renderAngiogram() {
+    const w = dsaCanvas.parentElement.clientWidth;
+    const h = dsaCanvas.parentElement.clientHeight;
+    if (!w || !h) return;
+
+    const mod = MODULES[state.moduleId];
+    const vessels = getActiveVessels();
+    computeOriginCheck(vessels);
+
+    // Determine radiographic background tone based on Modality + Window/Level + Invert
+    const isRoad = state.modality === 'road';
+    const isFluoro = state.modality === 'fluoro';
+    const isDarkBg = state.invert || isRoad;
+
+    const levelNorm = state.levelVal / 100; // 0.15..0.85
+    const contrastNorm = state.windowVal / 100;
+
+    // Obsidian shutter background outside detector
+    dsaCtx.fillStyle = '#06080A';
+    dsaCtx.fillRect(0, 0, w, h);
+
+    // Collimated flat-panel radiographic detector square
+    const pad = state.layout === 'phone' ? 0 : 12;
+    const detSize = Math.min(w - pad * 2, h - pad * 2);
+    const detX = (w - detSize) / 2;
+    const detY = (h - detSize) / 2;
+
+    dsaCtx.save();
+    // Rounded flat-panel detector clip
+    const rad = state.layout === 'phone' ? 0 : 8;
+    dsaCtx.beginPath();
+    dsaCtx.roundRect(detX, detY, detSize, detSize, rad);
+    dsaCtx.clip();
+
+    // Detector Field Base
+    let bgLum;
+    if (isRoad) bgLum = Math.round(32 + levelNorm * 24);
+    else if (isFluoro) bgLum = Math.round(138 + (levelNorm - 0.5) * 65);
+    else if (state.invert) bgLum = Math.round(16 + levelNorm * 24);
+    else bgLum = Math.round(164 + (levelNorm - 0.5) * 70);
+
+    const grad = dsaCtx.createRadialGradient(w * 0.5, h * 0.5, detSize * 0.1, w * 0.5, h * 0.5, detSize * 0.72);
+    if (isDarkBg) {
+      grad.addColorStop(0, `rgb(${bgLum + 10}, ${bgLum + 14}, ${bgLum + 19})`);
+      grad.addColorStop(1, `rgb(${Math.max(6, bgLum - 12)}, ${Math.max(8, bgLum - 10)}, ${Math.max(10, bgLum - 7)})`);
+    } else {
+      grad.addColorStop(0, `rgb(${bgLum + 8}, ${bgLum + 12}, ${bgLum + 15})`);
+      grad.addColorStop(1, `rgb(${bgLum - 22}, ${bgLum - 18}, ${bgLum - 14})`);
+    }
+    dsaCtx.fillStyle = grad;
+    dsaCtx.fillRect(detX, detY, detSize, detSize);
+
+    // Bones (Prominent in Fluoro, faint in Roadmap, ultra-faint subtraction residue in Realistic DSA)
+    let boneAlpha = 0;
+    if (isFluoro) boneAlpha = 0.28;
+    else if (isRoad) boneAlpha = 0.16;
+    else if (state.realisticDsa) boneAlpha = 0.065;
+
+    if (boneAlpha > 0) {
+      if (mod.boneType === 'knee') drawKneeBones(dsaCtx, w, h, boneAlpha, isDarkBg);
+      else drawPelvicBones(dsaCtx, w, h, boneAlpha, isDarkBg);
+    }
+
+    // Subtle bowel gas / subtraction artifact clouds if enabled
+    if (state.artifacts && (state.realisticDsa || isFluoro)) {
+      const t = performance.now() * 0.0005;
+      dsaCtx.save();
+      for (let i = 0; i < 3; i++) {
+        const ax = w * (0.36 + i * 0.14) + Math.sin(t + i * 2) * 3;
+        const ay = h * (0.32 + (i % 2) * 0.22);
+        const ag = dsaCtx.createRadialGradient(ax, ay, 4, ax, ay, 46);
+        ag.addColorStop(0, isDarkBg ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.14)');
+        ag.addColorStop(1, 'rgba(255,255,255,0)');
+        dsaCtx.fillStyle = ag;
+        dsaCtx.fillRect(detX, detY, detSize, detSize);
+      }
+      dsaCtx.restore();
+    }
+
+    // Project all vessels & sort back-to-front by avg Z
+    const { allowed, rootId } = getActiveSubtreeIds(vessels);
+    const projected = vessels.map(v => {
+      const pts2 = v.pts.map(p => projectToAngio(rotatePoint3D(p, state.rot, state.tilt, state.side), w, h, state.fov));
+      const avgZ = pts2.reduce((a, b) => a + b.z, 0) / pts2.length;
+      return { v, pts2, avgZ, active: allowed.has(v.id) };
+    });
+    projected.sort((a, b) => a.avgZ - b.avgZ);
+    state.projectedVessels = projected;
+
+    // Parenchymal / Gland / Fibroid / Synovial Blush (late bolus phase > 0.62)
+    if (state.bolus > 0.58) {
+      const blushAlpha = Math.min(1, (state.bolus - 0.58) / 0.38);
+      for (const item of projected) {
+        if (item.v.blush && item.active) {
+          const bp = projectToAngio(rotatePoint3D([item.v.blush.x, item.v.blush.y, item.v.blush.z], state.rot, state.tilt, state.side), w, h, state.fov);
+          const br = item.v.blush.r * bp.s;
+          const bg = dsaCtx.createRadialGradient(bp.x, bp.y, br * 0.1, bp.x, bp.y, br * 1.4);
+          const col = isDarkBg ? `rgba(220, 232, 245, ${0.22 * blushAlpha})` : `rgba(20, 28, 38, ${0.24 * blushAlpha})`;
+          bg.addColorStop(0, col);
+          bg.addColorStop(1, 'rgba(0,0,0,0)');
+          dsaCtx.fillStyle = bg;
+          dsaCtx.beginPath();
+          dsaCtx.arc(bp.x, bp.y, br * 1.4, 0, Math.PI * 2);
+          dsaCtx.fill();
+        }
+      }
+    }
+
+    // Draw Arterial Tree
+    const bolusProgress = state.bolus;
+    const isQuizHidden = state.mode === 'branch' && state.branchQuiz.targetId;
+
+    for (const item of projected) {
+      const { v, pts2, active } = item;
+      if (pts2.length < 2) continue;
+
+      // Determine bolus arrival per hierarchy depth
+      let delay = 0.0;
+      if (v.role === 'branch') delay = 0.16;
+      if (v.role === 'target') delay = 0.30;
+      if (v.role === 'danger') delay = 0.34;
+      if (state.catheterVessel === v.id) delay = 0.02;
+
+      const localFill = active ? Math.max(0, Math.min(1, (bolusProgress - delay) / 0.52)) : 0;
+      const drawSmoothPath = (frac) => {
+        dsaCtx.beginPath();
+        dsaCtx.moveTo(pts2[0].x, pts2[0].y);
+        const totalSegs = pts2.length - 1;
+        const maxSeg = frac * totalSegs;
+        for (let i = 0; i < totalSegs; i++) {
+          if (i >= maxSeg) break;
+          const p0 = pts2[i];
+          const p1 = pts2[i + 1];
+          const segFrac = Math.min(1, maxSeg - i);
+          const ex = p0.x + (p1.x - p0.x) * segFrac;
+          const ey = p0.y + (p1.y - p0.y) * segFrac;
+          if (i < totalSegs - 1 && segFrac === 1) {
+            const mx = (p0.x + p1.x) * 0.5;
+            const my = (p0.y + p1.y) * 0.5;
+            dsaCtx.quadraticCurveTo(p0.x, p0.y, mx, my);
+            if (i === totalSegs - 2) dsaCtx.lineTo(p1.x, p1.y);
+          } else {
+            dsaCtx.lineTo(ex, ey);
+          }
+        }
+      };
+
+      const lw = v.width * (32 / state.fov) * (state.layout === 'phone' ? 0.85 : 1.05);
+
+      // 1. Faint un-opacified vessel ghost if outside selective run
+      if (!active) {
+        dsaCtx.save();
+        drawSmoothPath(1);
+        dsaCtx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.06)' : 'rgba(20,25,35,0.08)';
+        dsaCtx.lineWidth = lw * 0.8;
+        dsaCtx.lineCap = 'round';
+        dsaCtx.stroke();
+        dsaCtx.restore();
+        continue;
+      }
+
+      if (localFill <= 0.01) continue;
+
+      // 2. Soft penumbra / radiographic blur
+      dsaCtx.save();
+      drawSmoothPath(localFill);
+      dsaCtx.lineCap = 'round';
+      dsaCtx.lineJoin = 'round';
+
+      const baseOpacity = Math.min(0.95, (isFluoro ? 0.55 : 0.88) * contrastNorm);
+      if (isRoad) {
+        dsaCtx.strokeStyle = `rgba(235, 245, 255, ${baseOpacity * 0.82})`;
+      } else if (isDarkBg) {
+        dsaCtx.strokeStyle = `rgba(225, 236, 248, ${baseOpacity})`;
+      } else {
+        dsaCtx.strokeStyle = `rgba(14, 19, 27, ${baseOpacity})`;
+      }
+      dsaCtx.lineWidth = lw;
+      dsaCtx.stroke();
+
+      // Subtle darker dense core for realistic X-ray attenuation
+      dsaCtx.lineWidth = Math.max(1, lw * 0.52);
+      dsaCtx.strokeStyle = isDarkBg ? `rgba(255, 255, 255, ${baseOpacity * 0.7})` : `rgba(4, 7, 11, ${baseOpacity * 0.85})`;
+      dsaCtx.stroke();
+      dsaCtx.restore();
+
+      // 3. Semantic Clinical Overlays (Target Amber, Danger Rose, Selected/Hovered/Quiz Cyan)
+      const isQuizTarget = isQuizHidden && state.branchQuiz.targetId === v.id;
+      const isSelected = state.selectedVessel === v.id;
+      const isHovered = state.hoverVessel === v.id;
+      const showTarget = state.highlightTarget && v.role === 'target' && !isQuizHidden;
+      const showDanger = state.highlightDanger && v.role === 'danger' && !isQuizHidden;
+
+      if (isQuizTarget || isSelected || isHovered || showTarget || showDanger) {
+        dsaCtx.save();
+        drawSmoothPath(localFill);
+        dsaCtx.lineCap = 'round';
+        dsaCtx.lineJoin = 'round';
+
+        let glowColor = '#2DD4BF';
+        if (showDanger && !isSelected && !isQuizTarget) glowColor = '#F43F5E';
+        else if (showTarget && !isSelected && !isQuizTarget) glowColor = '#F59E0B';
+
+        dsaCtx.shadowColor = glowColor;
+        dsaCtx.shadowBlur = isQuizTarget || isSelected ? 14 : 9;
+        dsaCtx.strokeStyle = glowColor;
+        dsaCtx.globalAlpha = isQuizTarget ? 0.95 : (isSelected || isHovered ? 0.88 : 0.78);
+        dsaCtx.lineWidth = lw + 2.4;
+        if (showDanger && !isSelected) dsaCtx.setLineDash([6, 4]);
+        dsaCtx.stroke();
+        dsaCtx.restore();
+      }
+    }
+
+    // Draw Virtual Catheter / Microcatheter wire leading into root vessel
+    const rootItem = projected.find(p => p.v.id === rootId);
+    if (rootItem && rootItem.pts2.length >= 2) {
+      dsaCtx.save();
+      const tip = rootItem.pts2[0];
+      const next = rootItem.pts2[1];
+      dsaCtx.beginPath();
+      dsaCtx.moveTo(w * 0.58, detY);
+      dsaCtx.quadraticCurveTo(w * 0.56, tip.y - 30, tip.x, tip.y);
+      dsaCtx.lineTo(tip.x + (next.x - tip.x) * 0.25, tip.y + (next.y - tip.y) * 0.25);
+      dsaCtx.strokeStyle = isRoad ? '#2DD4BF' : (isDarkBg ? 'rgba(45, 212, 191, 0.8)' : 'rgba(15, 23, 42, 0.75)');
+      dsaCtx.lineWidth = 1.6;
+      dsaCtx.setLineDash([4, 3]);
+      dsaCtx.stroke();
+      dsaCtx.setLineDash([]);
+      // Radiopaque catheter tip marker
+      dsaCtx.fillStyle = '#2DD4BF';
+      dsaCtx.beginPath();
+      dsaCtx.arc(tip.x + (next.x - tip.x) * 0.25, tip.y + (next.y - tip.y) * 0.25, 3.2, 0, Math.PI * 2);
+      dsaCtx.fill();
+      dsaCtx.restore();
+    }
+
+    // Quantum grain overlay (60fps pattern)
+    if (state.realisticDsa || isFluoro) {
+      dsaCtx.save();
+      const pat = dsaCtx.createPattern(grainCanvas, 'repeat');
+      dsaCtx.globalAlpha = isFluoro ? 0.55 : 0.35;
+      dsaCtx.fillStyle = pat;
+      dsaCtx.fillRect(detX, detY, detSize, detSize);
+      dsaCtx.restore();
+    }
+
+    // Collimation Edge Vignette
+    const vig = dsaCtx.createRadialGradient(w * 0.5, h * 0.5, detSize * 0.36, w * 0.5, h * 0.5, detSize * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(4,6,8,0.48)');
+    dsaCtx.fillStyle = vig;
+    dsaCtx.fillRect(detX, detY, detSize, detSize);
+
+    // Crisp Callout Labels (Off / Key / All)
+    if (state.labelsMode !== 'off' && !isQuizHidden && state.bolus > 0.35) {
+      dsaCtx.save();
+      dsaCtx.font = '500 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      const placed = [];
+      for (const item of projected) {
+        const { v, pts2, active } = item;
+        if (!active) continue;
+        if (state.labelsMode === 'key' && !v.key) continue;
+
+        const anchor = pts2[Math.min(pts2.length - 1, Math.floor(pts2.length * 0.65))];
+        let lx = anchor.x + (anchor.x < w * 0.5 ? -56 : 16);
+        let ly = anchor.y - 6;
+
+        // Simple collision nudge
+        for (const box of placed) {
+          if (Math.abs(lx - box.x) < 58 && Math.abs(ly - box.y) < 18) {
+            ly += 18;
+          }
+        }
+        lx = Math.max(detX + 10, Math.min(detX + detSize - 68, lx));
+        ly = Math.max(detY + 46, Math.min(detY + detSize - 18, ly));
+        placed.push({ x: lx, y: ly });
+
+        const txt = v.short;
+        const tw = dsaCtx.measureText(txt).width + 10;
+
+        // Leader hairline
+        dsaCtx.strokeStyle = 'rgba(255,255,255,0.32)';
+        dsaCtx.lineWidth = 0.9;
+        dsaCtx.beginPath();
+        dsaCtx.moveTo(anchor.x, anchor.y);
+        dsaCtx.lineTo(lx + tw * 0.5, ly + 4);
+        dsaCtx.stroke();
+
+        // Pill
+        let borderCol = 'rgba(255,255,255,0.18)';
+        let textCol = '#E2E8F0';
+        if (v.role === 'target') { borderCol = 'rgba(245,158,11,0.65)'; textCol = '#FBBF24'; }
+        else if (v.role === 'danger') { borderCol = 'rgba(244,63,94,0.65)'; textCol = '#FB7185'; }
+        else if (state.selectedVessel === v.id) { borderCol = 'rgba(45,212,191,0.85)'; textCol = '#2DD4BF'; }
+
+        dsaCtx.fillStyle = 'rgba(6, 8, 10, 0.82)';
+        dsaCtx.beginPath();
+        dsaCtx.roundRect(lx, ly - 8, tw, 17, 4);
+        dsaCtx.fill();
+        dsaCtx.strokeStyle = borderCol;
+        dsaCtx.lineWidth = 1;
+        dsaCtx.stroke();
+
+        dsaCtx.fillStyle = textCol;
+        dsaCtx.fillText(txt, lx + 5, ly + 4);
+      }
+      dsaCtx.restore();
+    }
+
+    // Hover Tooltip in Catheterize Mode
+    if (state.catheterizeMode && state.hoverVessel) {
+      const hItem = projected.find(p => p.v.id === state.hoverVessel);
+      if (hItem) {
+        const pt = hItem.pts2[Math.floor(hItem.pts2.length / 2)];
+        dsaCtx.save();
+        dsaCtx.font = '600 11px -apple-system, sans-serif';
+        const label = `Catheterize: ${hItem.v.name}`;
+        const tw = dsaCtx.measureText(label).width + 16;
+        const bx = Math.max(detX + 10, Math.min(detX + detSize - tw - 10, pt.x - tw / 2));
+        const by = Math.max(detY + 46, pt.y - 26);
+        dsaCtx.fillStyle = 'rgba(6, 8, 10, 0.92)';
+        dsaCtx.beginPath();
+        dsaCtx.roundRect(bx, by, tw, 22, 5);
+        dsaCtx.fill();
+        dsaCtx.strokeStyle = '#2DD4BF';
+        dsaCtx.lineWidth = 1;
+        dsaCtx.stroke();
+        dsaCtx.fillStyle = '#2DD4BF';
+        dsaCtx.fillText(label, bx + 8, by + 14.5);
+        dsaCtx.restore();
+      }
+    }
+
+    // Subtle hairline border around collimated detector
+    dsaCtx.strokeStyle = 'rgba(255,255,255,0.09)';
+    dsaCtx.lineWidth = 1;
+    dsaCtx.beginPath();
+    dsaCtx.roundRect(detX + 0.5, detY + 0.5, detSize - 1, detSize - 1, rad);
+    dsaCtx.stroke();
+
+    dsaCtx.restore();
+  }
+
+  /* =========================================================================
+     8. INSTRUMENT MODULE RENDERER (LIVE 3D C-ARM / 3D ANATOMY / REAL-CT MPR)
+  ========================================================================= */
+  function projectRoom3D(x, y, z, w, h) {
+    // Fixed isometric room camera viewing the C-arm from patient's foot-right side
+    const yaw = -0.58;
+    const pitch = 0.34;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const dist = 540;
+    const persp = dist / (dist - z2);
+    const sc = Math.min(w, h) * 0.0044 * persp;
+    return { x: w * 0.5 + x1 * sc, y: h * 0.56 - y2 * sc, z: z2, s: sc };
+  }
+
+  function renderCArmRoom(w, h) {
+    instCtx.fillStyle = '#070A0E';
+    instCtx.fillRect(0, 0, w, h);
+
+    // Subtle floor grid
+    instCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+    instCtx.lineWidth = 1;
+    for (let g = -120; g <= 120; g += 30) {
+      const a = projectRoom3D(g, -68, -120, w, h);
+      const b = projectRoom3D(g, -68, 120, w, h);
+      instCtx.beginPath(); instCtx.moveTo(a.x, a.y); instCtx.lineTo(b.x, b.y); instCtx.stroke();
+      const c = projectRoom3D(-120, -68, g, w, h);
+      const d = projectRoom3D(120, -68, g, w, h);
+      instCtx.beginPath(); instCtx.moveTo(c.x, c.y); instCtx.lineTo(d.x, d.y); instCtx.stroke();
+    }
+
+    // Table Pedestal
+    const pedTop = projectRoom3D(0, -10, 68, w, h);
+    const pedBot = projectRoom3D(0, -68, 68, w, h);
+    instCtx.strokeStyle = 'rgba(148,163,184,0.28)';
+    instCtx.lineWidth = 9;
+    instCtx.lineCap = 'round';
+    instCtx.beginPath(); instCtx.moveTo(pedBot.x, pedBot.y); instCtx.lineTo(pedTop.x, pedTop.y); instCtx.stroke();
+
+    // Radiolucent Table Top
+    const tblPts = [[-26, -8, -72], [26, -8, -72], [26, -8, 86], [-26, -8, 86]].map(p => projectRoom3D(p[0], p[1], p[2], w, h));
+    instCtx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+    instCtx.strokeStyle = 'rgba(255,255,255,0.14)';
+    instCtx.lineWidth = 1.2;
+    instCtx.beginPath();
+    tblPts.forEach((p, i) => i === 0 ? instCtx.moveTo(p.x, p.y) : instCtx.lineTo(p.x, p.y));
+    instCtx.closePath();
+    instCtx.fill();
+    instCtx.stroke();
+
+    // Patient Supine Silhouette (Head toward -Z, Feet toward +Z)
+    const head = projectRoom3D(0, 6, -54, w, h);
+    const torsoPts = [[-16, 4, -36], [16, 4, -36], [14, 2, 16], [10, 0, 64], [-10, 0, 64], [-14, 2, 16]].map(p => projectRoom3D(p[0], p[1], p[2], w, h));
+    instCtx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+    instCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    instCtx.lineWidth = 1.1;
+    instCtx.beginPath();
+    torsoPts.forEach((p, i) => i === 0 ? instCtx.moveTo(p.x, p.y) : instCtx.lineTo(p.x, p.y));
+    instCtx.closePath();
+    instCtx.fill();
+    instCtx.stroke();
+    instCtx.beginPath();
+    instCtx.arc(head.x, head.y, 10 * head.s, 0, Math.PI * 2);
+    instCtx.fill();
+    instCtx.stroke();
+
+    // C-Arm Rotation Kinematics around Isocenter (0, 6, 0)
+    // rot: LAO(+) moves detector toward patient's Left (+X), RAO(-) toward Right (-X)
+    // tilt: CRAN(+) tilts detector toward Head (-Z), CAUD(-) toward Feet (+Z)
+    const rRad = (state.rot * Math.PI) / 180;
+    const tRad = (state.tilt * Math.PI) / 180;
+
+    const transformGantry = (gx, gy, gz) => {
+      // Tilt around X (CRAN tilts top +Y toward -Z)
+      const y1 = gy * Math.cos(tRad) - gz * Math.sin(tRad);
+      const z1 = gy * Math.sin(tRad) + gz * Math.cos(tRad);
+      const x1 = gx;
+      // Rotate around Z (LAO tilts top +Y toward +X)
+      const x2 = x1 * Math.cos(rRad) + y1 * Math.sin(rRad);
+      const y2 = -x1 * Math.sin(rRad) + y1 * Math.cos(rRad);
+      return [x2, y2 + 6, z1];
+    };
+
+    // Reference Orbital Arc Guide (LAO/RAO ring)
+    instCtx.save();
+    instCtx.strokeStyle = 'rgba(45, 212, 191, 0.14)';
+    instCtx.setLineDash([3, 3]);
+    instCtx.lineWidth = 1;
+    instCtx.beginPath();
+    for (let a = -70; a <= 70; a += 5) {
+      const ar = (a * Math.PI) / 180;
+      const p = projectRoom3D(Math.sin(ar) * 76, Math.cos(ar) * 76 + 6, 0, w, h);
+      if (a === -70) instCtx.moveTo(p.x, p.y); else instCtx.lineTo(p.x, p.y);
+    }
+    instCtx.stroke();
+    instCtx.restore();
+
+    // C-Arm Curved Gantry Arc
+    instCtx.save();
+    instCtx.strokeStyle = '#CBD5E1';
+    instCtx.lineWidth = 6;
+    instCtx.lineCap = 'round';
+    instCtx.beginPath();
+    for (let deg = -92; deg <= 92; deg += 6) {
+      const rad = (deg * Math.PI) / 180;
+      // C-arm curves behind patient's head (-Z) or right side
+      const gx = 0;
+      const gy = Math.sin(rad) * 72;
+      const gz = -Math.cos(rad) * 76;
+      const [wx, wy, wz] = transformGantry(gx, gy, gz);
+      const sp = projectRoom3D(wx, wy, wz, w, h);
+      if (deg === -92) instCtx.moveTo(sp.x, sp.y); else instCtx.lineTo(sp.x, sp.y);
+    }
+    instCtx.stroke();
+    // Accent stripe along C-arm
+    instCtx.strokeStyle = 'rgba(45, 212, 191, 0.55)';
+    instCtx.lineWidth = 1.6;
+    instCtx.stroke();
+    instCtx.restore();
+
+    // Flat-Panel Detector (Top end: gy = +72) & X-Ray Tube (Bottom end: gy = -72)
+    const detCenter3 = transformGantry(0, 68, 0);
+    const tubeCenter3 = transformGantry(0, -68, 0);
+    const iso = projectRoom3D(0, 6, 0, w, h);
+    const detP = projectRoom3D(detCenter3[0], detCenter3[1], detCenter3[2], w, h);
+    const tubeP = projectRoom3D(tubeCenter3[0], tubeCenter3[1], tubeCenter3[2], w, h);
+
+    // X-Ray Beam Cone (Translucent Teal)
+    const detCorners = [[-22, 66, -22], [22, 66, -22], [22, 66, 22], [-22, 66, 22]].map(c => {
+      const t = transformGantry(c[0], c[1], c[2]);
+      return projectRoom3D(t[0], t[1], t[2], w, h);
+    });
+
+    instCtx.save();
+    instCtx.fillStyle = 'rgba(45, 212, 191, 0.08)';
+    instCtx.beginPath();
+    instCtx.moveTo(tubeP.x, tubeP.y);
+    instCtx.lineTo(detCorners[0].x, detCorners[0].y);
+    instCtx.lineTo(detCorners[2].x, detCorners[2].y);
+    instCtx.closePath();
+    instCtx.fill();
+
+    // Beam Central Axis Ray
+    instCtx.strokeStyle = 'rgba(45, 212, 191, 0.45)';
+    instCtx.setLineDash([4, 3]);
+    instCtx.lineWidth = 1.1;
+    instCtx.beginPath();
+    instCtx.moveTo(tubeP.x, tubeP.y);
+    instCtx.lineTo(detP.x, detP.y);
+    instCtx.stroke();
+    instCtx.restore();
+
+    // Flat-Panel Detector Housing
+    instCtx.fillStyle = '#1E293B';
+    instCtx.strokeStyle = '#2DD4BF';
+    instCtx.lineWidth = 1.5;
+    instCtx.beginPath();
+    detCorners.forEach((p, i) => i === 0 ? instCtx.moveTo(p.x, p.y) : instCtx.lineTo(p.x, p.y));
+    instCtx.closePath();
+    instCtx.fill();
+    instCtx.stroke();
+
+    // X-Ray Source Tube Housing
+    instCtx.fillStyle = '#0F172A';
+    instCtx.strokeStyle = '#94A3B8';
+    instCtx.lineWidth = 1.5;
+    instCtx.beginPath();
+    instCtx.arc(tubeP.x, tubeP.y, 11 * tubeP.s, 0, Math.PI * 2);
+    instCtx.fill();
+    instCtx.stroke();
+
+    // Glowing Isocenter Marker
+    instCtx.fillStyle = '#F59E0B';
+    instCtx.beginPath();
+    instCtx.arc(iso.x, iso.y, 3.2, 0, Math.PI * 2);
+    instCtx.fill();
+
+    // Orientation labels (CRAN / CAUD / RAO / LAO) — offset cleanly outward & drawn last with subtle dark pill backing
+    instCtx.save();
+    instCtx.font = '600 9.5px ui-monospace, monospace';
+    const axisLabels = [
+      { txt: 'CRAN', pt: projectRoom3D(0, -14, -104, w, h) },
+      { txt: 'CAUD', pt: projectRoom3D(0, -14, 108, w, h) },
+      { txt: 'RAO',  pt: projectRoom3D(-88, -6, 0, w, h) },
+      { txt: 'LAO',  pt: projectRoom3D(88, -6, 0, w, h) },
+    ];
+    for (const item of axisLabels) {
+      const tw = instCtx.measureText(item.txt).width + 8;
+      const lx = Math.max(8, Math.min(w - tw - 8, item.pt.x - tw * 0.5));
+      const ly = Math.max(22, Math.min(h - 14, item.pt.y));
+      instCtx.fillStyle = 'rgba(7, 10, 14, 0.84)';
+      instCtx.beginPath();
+      instCtx.roundRect(lx, ly - 9, tw, 14, 3);
+      instCtx.fill();
+      instCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      instCtx.lineWidth = 0.8;
+      instCtx.stroke();
+      instCtx.fillStyle = '#CBD5E1';
+      instCtx.fillText(item.txt, lx + 4, ly + 1.5);
+    }
+    instCtx.restore();
+  }
+
+  function render3DAnatomy(w, h) {
+    instCtx.fillStyle = '#070A0E';
+    instCtx.fillRect(0, 0, w, h);
+
+    // Subtle 3D radial backlight
+    const bg = instCtx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.min(w, h) * 0.58);
+    bg.addColorStop(0, 'rgba(45, 212, 191, 0.08)');
+    bg.addColorStop(1, 'rgba(7, 10, 14, 0)');
+    instCtx.fillStyle = bg;
+    instCtx.fillRect(0, 0, w, h);
+
+    const vessels = getActiveVessels();
+    const projected = vessels.map(v => {
+      const pts = v.pts.map(p => {
+        const rp = rotatePoint3D(p, state.rot, state.tilt, state.side);
+        return projectToAngio(rp, w, h, 30);
+      });
+      const avgZ = pts.reduce((a, b) => a + b.z, 0) / pts.length;
+      return { v, pts, avgZ };
+    }).sort((a, b) => a.avgZ - b.avgZ);
+
+    for (const item of projected) {
+      const { v, pts } = item;
+      let col = '#E11D48'; // oxygenated arterial crimson
+      if (v.role === 'trunk') col = '#EF4444';
+      if (v.role === 'target') col = '#F59E0B';
+      if (v.role === 'danger') col = '#F43F5E';
+      if (state.selectedVessel === v.id) col = '#2DD4BF';
+
+      instCtx.save();
+      instCtx.beginPath();
+      pts.forEach((p, i) => i === 0 ? instCtx.moveTo(p.x, p.y) : instCtx.lineTo(p.x, p.y));
+      instCtx.lineCap = 'round';
+      instCtx.lineJoin = 'round';
+
+      // Dark outer depth shadow
+      instCtx.strokeStyle = 'rgba(0,0,0,0.65)';
+      instCtx.lineWidth = v.width * 1.45 + 2.5;
+      instCtx.stroke();
+
+      // Main 3D vessel body
+      instCtx.strokeStyle = col;
+      instCtx.lineWidth = v.width * 1.3;
+      instCtx.stroke();
+
+      // Specular tubular highlight
+      instCtx.strokeStyle = 'rgba(255,255,255,0.38)';
+      instCtx.lineWidth = Math.max(1, v.width * 0.35);
+      instCtx.stroke();
+      instCtx.restore();
+    }
+
+    // Legend in corner
+    instCtx.font = '500 9.5px -apple-system, sans-serif';
+    instCtx.fillStyle = '#F59E0B'; instCtx.fillText('● Target', w - 110, h - 10);
+    instCtx.fillStyle = '#F43F5E'; instCtx.fillText('● Danger', w - 54, h - 10);
+  }
+
+  function renderCTMpr(w, h) {
+    instCtx.fillStyle = '#05070A';
+    instCtx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    const cy = h * 0.46;
+    const r = Math.min(w, h) * 0.41;
+    const z = state.ctSlice; // -40..40 mm
+    const mod = MODULES[state.moduleId];
+
+    // Body axial contour (soft tissue HU ~ 40)
+    instCtx.save();
+    instCtx.beginPath();
+    instCtx.ellipse(cx, cy, r * 1.15, r * 0.86, 0, 0, Math.PI * 2);
+    const bodyGrad = instCtx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.15);
+    bodyGrad.addColorStop(0, '#303742');
+    bodyGrad.addColorStop(0.85, '#1D232B');
+    bodyGrad.addColorStop(1, '#0F1318');
+    instCtx.fillStyle = bodyGrad;
+    instCtx.fill();
+    instCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+    instCtx.stroke();
+
+    if (mod.ctType === 'knee') {
+      // Distal femur / tibia condyles shifting with Z
+      const condW = r * (0.62 - Math.abs(z) * 0.004);
+      instCtx.fillStyle = '#9CA3AF';
+      instCtx.strokeStyle = '#F8FAFC';
+      instCtx.lineWidth = 3;
+      instCtx.beginPath();
+      instCtx.ellipse(cx, cy, condW, condW * 0.72, 0, 0, Math.PI * 2);
+      instCtx.fill(); instCtx.stroke();
+      // Popliteal artery posterior bright contrast dot (HU ~ 320)
+      instCtx.fillStyle = '#FFFFFF';
+      instCtx.shadowColor = '#2DD4BF'; instCtx.shadowBlur = 8;
+      instCtx.beginPath(); instCtx.arc(cx + 4, cy + r * 0.56, 4.5, 0, Math.PI * 2); instCtx.fill();
+      // Medial genicular branch hugging medial condyle
+      instCtx.fillStyle = '#F59E0B';
+      instCtx.beginPath(); instCtx.arc(cx - condW - 6, cy + 4 + z * 0.3, 3.2, 0, Math.PI * 2); instCtx.fill();
+    } else {
+      // Pelvic CT Axial: Sacrum/Coccyx posterior, Acetabula/Femoral heads lateral, Bladder/Prostate or Uterus central
+      const boneShift = z * 0.32;
+      instCtx.fillStyle = '#CBD5E1';
+      instCtx.strokeStyle = '#FFFFFF';
+      instCtx.lineWidth = 2.5;
+      // Left & Right Iliac / Femoral Heads
+      instCtx.beginPath(); instCtx.ellipse(cx - r * 0.64, cy + boneShift * 0.2, r * 0.22, r * 0.28, 0.2, 0, Math.PI * 2); instCtx.fill(); instCtx.stroke();
+      instCtx.beginPath(); instCtx.ellipse(cx + r * 0.64, cy + boneShift * 0.2, r * 0.22, r * 0.28, -0.2, 0, Math.PI * 2); instCtx.fill(); instCtx.stroke();
+      // Sacrum
+      instCtx.beginPath(); instCtx.ellipse(cx, cy + r * 0.52, r * 0.3, r * 0.14, 0, 0, Math.PI * 2); instCtx.fill(); instCtx.stroke();
+      // Rectum (dark air lumen)
+      instCtx.fillStyle = '#090C10';
+      instCtx.strokeStyle = '#475569';
+      instCtx.lineWidth = 1.5;
+      instCtx.beginPath(); instCtx.ellipse(cx, cy + r * 0.26, r * 0.14, r * 0.11, 0, 0, Math.PI * 2); instCtx.fill(); instCtx.stroke();
+      // Prostate / Uterus central organ
+      instCtx.fillStyle = mod.ctType === 'uterus' ? '#525E70' : '#434E5E';
+      instCtx.beginPath();
+      instCtx.ellipse(cx, cy - r * 0.08, r * (mod.ctType === 'uterus' ? 0.32 : 0.24), r * 0.22, 0, 0, Math.PI * 2);
+      instCtx.fill();
+      // Bright contrast-enhanced IIA & Target artery dots shifting with Z
+      instCtx.shadowColor = '#FFFFFF'; instCtx.shadowBlur = 7;
+      instCtx.fillStyle = '#FFFFFF';
+      const sideSign = state.side === 'R' ? -1 : 1;
+      instCtx.beginPath(); instCtx.arc(cx + sideSign * r * 0.42, cy + r * 0.06 - z * 0.4, 4.2, 0, Math.PI * 2); instCtx.fill();
+      instCtx.beginPath(); instCtx.arc(cx - sideSign * r * 0.42, cy + r * 0.06 - z * 0.4, 3.6, 0, Math.PI * 2); instCtx.fill();
+      // Highlighted Target Artery (PA / UA) in amber
+      instCtx.fillStyle = '#F59E0B';
+      instCtx.shadowColor = '#F59E0B';
+      instCtx.beginPath(); instCtx.arc(cx + sideSign * (r * 0.26 - z * 0.18), cy - r * 0.04 + z * 0.25, 3.3, 0, Math.PI * 2); instCtx.fill();
+    }
+    instCtx.restore();
+
+    // Interactive MPR Crosshair
+    const chX = state.ctCross.x * w;
+    const chY = state.ctCross.y * h;
+    instCtx.save();
+    instCtx.strokeStyle = 'rgba(45, 212, 191, 0.55)';
+    instCtx.lineWidth = 1;
+    instCtx.setLineDash([4, 4]);
+    instCtx.beginPath(); instCtx.moveTo(0, chY); instCtx.lineTo(w, chY); instCtx.stroke();
+    instCtx.beginPath(); instCtx.moveTo(chX, 0); instCtx.lineTo(chX, h); instCtx.stroke();
+    instCtx.setLineDash([]);
+    instCtx.strokeStyle = '#2DD4BF';
+    instCtx.beginPath(); instCtx.arc(chX, chY, 5, 0, Math.PI * 2); instCtx.stroke();
+    instCtx.restore();
+
+    // Simulated HU readout
+    const distCenter = Math.hypot((chX - cx) / r, (chY - cy) / r);
+    const hu = distCenter < 0.35 ? 68 : (distCenter < 0.78 ? 245 : -980);
+    instCtx.font = '500 10px ui-monospace, monospace';
+    instCtx.fillStyle = '#94A3B8';
+    instCtx.fillText(`HU ${hu > 0 ? '+' + hu : hu} · CTA 1.0mm`, w - 122, 16);
+  }
+
+  function renderInstrument() {
+    const w = instCanvas.parentElement.clientWidth;
+    const h = instCanvas.parentElement.clientHeight;
+    if (!w || !h) return;
+    if (state.instTab === 'carm') renderCArmRoom(w, h);
+    else if (state.instTab === '3d') render3DAnatomy(w, h);
+    else renderCTMpr(w, h);
+  }
+
+  /* =========================================================================
+     9. UI SYNCHRONIZATION & RENDER LOOP
+  ========================================================================= */
+  function updateGimbalPuck() {
+    const nx = (state.rot + 65) / 130;          // 0..1 (-65 RAO .. +65 LAO)
+    const ny = 1 - (state.tilt + 40) / 80;      // 0..1 (+40 CRAN top .. -40 CAUD bottom)
+    gimbalPuck.style.left = `${Math.max(8, Math.min(92, nx * 100))}%`;
+    gimbalPuck.style.top = `${Math.max(8, Math.min(92, ny * 100))}%`;
+  }
+
+  function updateOriginUI() {
+    const m = state.originMetrics;
+    const dot = $('origin-badge-dot');
+    const st = $('origin-badge-status');
+    const sc = $('origin-badge-score');
+
+    const color = m.score >= 80 ? '#10B981' : (m.score >= 55 ? '#F59E0B' : '#F43F5E');
+    const icon = m.score >= 80 ? '✓' : '⚠';
+    dot.style.background = color;
+    st.style.color = color;
+    st.textContent = `${icon} ${m.status}`;
+    sc.textContent = String(m.score);
+
+    $('ob-fork').textContent = `${m.forkAngle}°`;
+    $('ob-foreshort').textContent = `${m.foreshort}%`;
+    $('ob-foreshort').style.color = m.foreshort <= 18 ? '#10B981' : (m.foreshort <= 35 ? '#F59E0B' : '#F43F5E');
+    $('ob-overlap').textContent = m.overlap;
+    $('ob-overlap').style.color = color;
+    $('ob-tip').textContent = m.tip;
+
+    const mod = MODULES[state.moduleId];
+    const v = mod.variants.find(x => x.id === state.variantId) || mod.variants[0];
+    $('ob-preset-tag').textContent = v.code;
+
+    // Live update Check tab if currently open
+    if (state.mode === 'explore' && state.studyTab === 'check') {
+      const elScore = $('check-big-score');
+      if (elScore) {
+        elScore.textContent = m.score;
+        elScore.style.color = color;
+        $('check-status-pill').textContent = `${icon} ${m.status}`;
+        $('check-status-pill').style.color = color;
+        $('check-fork-val').textContent = `${m.forkAngle}°`;
+        $('check-fore-val').textContent = `${m.foreshort}%`;
+        $('check-over-val').textContent = m.overlap;
+        $('check-tip-box').textContent = m.tip;
+      }
+    }
+  }
+
+  function updateHUD() {
+    const mod = MODULES[state.moduleId];
+    const run = mod.runs.find(r => r.id === state.runId) || mod.runs[0];
+    const angleStr = formatAngleShort(state.rot, state.tilt);
+
+    $('hud-angle-text').textContent = angleStr;
+    $('hud-fov-text').textContent = `${state.fov} cm`;
+    $('hud-modality-text').textContent = state.modality === 'dsa' ? 'DSA' : (state.modality === 'fluoro' ? 'FLUORO' : 'ROADMAP');
+    const cathObj = state.catheterVessel ? getActiveVessels().find(v => v.id === state.catheterVessel) : null;
+    $('hud-run-text').textContent = cathObj ? `${state.side} · Sel ${cathObj.short}` : `${state.side} · ${run.label}`;
+    $('hud-fps-pps').textContent = state.modality === 'fluoro' ? `${state.pps} pps Fluoro` : '2 fps DSA';
+
+    // Bolus phase label
+    let ph = 'MASK';
+    if (state.bolus > 0.85) ph = 'PARENCHYMAL BLUSH';
+    else if (state.bolus > 0.5) ph = 'PEAK ARTERIAL';
+    else if (state.bolus > 0.1) ph = 'EARLY ARTERIAL';
+    $('hud-phase-label').textContent = ph;
+
+    // Strip readouts
+    $('strip-rot-val').textContent = formatRot(state.rot);
+    $('strip-tilt-val').textContent = formatTilt(state.tilt);
+    updateGimbalPuck();
+
+    // Precision Bar & Phone Console states
+    $('run-select-label').textContent = run.label;
+    $('ph-run-label').textContent = run.label;
+    $('ph-side-btn').textContent = `${state.side}⇄`;
+    $('ph-modimg-btn').textContent = state.modality === 'dsa' ? 'DSA' : (state.modality === 'fluoro' ? 'Fluoro' : 'Road');
+    $('ph-labels-btn').textContent = `Lbl:${state.labelsMode[0].toUpperCase() + state.labelsMode.slice(1)}`;
+    $('labels-mode-text').textContent = state.labelsMode[0].toUpperCase() + state.labelsMode.slice(1);
+    $('labels-btn').classList.toggle('active-teal', state.labelsMode !== 'off');
+    $('ph-labels-btn').classList.toggle('active-teal', state.labelsMode !== 'off');
+
+    $('target-btn').classList.toggle('active-amber', state.highlightTarget);
+    $('ph-target-btn').classList.toggle('active-amber', state.highlightTarget);
+    $('danger-btn').classList.toggle('active-rose', state.highlightDanger);
+    $('ph-danger-btn').classList.toggle('active-rose', state.highlightDanger);
+
+    $('catheterize-btn').classList.toggle('active-teal', state.catheterizeMode);
+    $('ph-cath-btn').classList.toggle('active-teal', state.catheterizeMode);
+    dsaCanvas.classList.toggle('catheterize-cursor', state.catheterizeMode);
+    $('cath-banner').classList.toggle('hidden', !state.catheterizeMode);
+    if (state.catheterizeMode) {
+      $('cath-banner-text').textContent = cathObj
+        ? `Microcatheter parked in ${cathObj.name} — click another vessel or Reset`
+        : 'Click any vessel on the angiogram for selective microcatheter bolus';
+    }
+
+    // Phone top bar badges
+    $('phone-mod-label').textContent = mod.short;
+    const modeNames = { explore: 'Explore', drill: 'Angle Drill', branch: 'Name Branch', cases: 'Cases', test: 'Test' };
+    $('phone-mode-label').textContent = modeNames[state.mode];
+
+    // Scrubber
+    $('bolus-scrubber').value = Math.round(state.bolus * 100);
+    $('scrubber-phase-val').textContent = `${Math.round(state.bolus * 100)}%`;
+
+    // Side segmented
+    document.querySelectorAll('#side-toggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.side === state.side));
+    document.querySelectorAll('#modality-toggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.modImg === state.modality));
+    document.querySelectorAll('#labels-popover button').forEach(b => {
+      const chk = b.querySelector('.lbl-check');
+      chk.classList.toggle('hidden', b.dataset.lbl !== state.labelsMode);
+    });
+  }
+
+  function renderAll() {
+    updateHUD();
+    renderAngiogram();
+    renderInstrument();
+  }
+
+  /* =========================================================================
+     10. STUDY MODULE DYNAMIC RENDERER (Guide / Variants / Check + Practice Modes)
+  ========================================================================= */
+  function renderStudyModule() {
+    const body = $('study-body');
+    const mod = MODULES[state.moduleId];
+    const vessels = getActiveVessels();
+
+    const isExplore = state.mode === 'explore';
+    $('explore-study-tabs').classList.toggle('hidden', !isExplore);
+    $('practice-study-header').classList.toggle('hidden', isExplore);
+    $('practice-study-header').classList.toggle('flex', !isExplore);
+
+    if (isExplore) {
+      document.querySelectorAll('#explore-study-tabs .study-tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.stab === state.studyTab);
+      });
+
+      if (state.studyTab === 'guide') {
+        const selectedV = vessels.find(v => v.id === state.selectedVessel);
+        body.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Guided Anatomy · ${mod.short}</span>
+              <span class="text-[10.5px] text-slate-500">Click vessel to highlight</span>
+            </div>
+            <div class="space-y-1.5">
+              ${mod.guideSteps.map((s, idx) => {
+                const active = state.selectedVessel === s.vessel;
+                return `
+                  <div class="vessel-row ${active ? 'selected' : ''}" data-select-vessel="${s.vessel}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[12px] font-semibold text-slate-100">${s.title}</span>
+                      <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-[#2DD4BF]">${s.vessel.toUpperCase()}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${s.desc}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-white/[0.07]">
+            <div class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Interactive Vessel Directory</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${vessels.map(v => {
+                const isSel = state.selectedVessel === v.id;
+                let pillCls = 'border-white/10 text-slate-300 bg-white/[0.02]';
+                if (v.role === 'target') pillCls = 'border-[#F59E0B]/40 text-[#FBBF24] bg-[#F59E0B]/10';
+                if (v.role === 'danger') pillCls = 'border-[#F43F5E]/40 text-[#FB7185] bg-[#F43F5E]/10';
+                if (isSel) pillCls = 'border-[#2DD4BF] text-[#2DD4BF] bg-[#2DD4BF]/15';
+                return `<button class="h-7 px-2.5 rounded-md border text-[11px] font-medium cursor-pointer transition hover:brightness-125 ${pillCls}" data-select-vessel="${v.id}">${v.short}</button>`;
+              }).join('')}
+            </div>
+            ${selectedV ? `
+              <div class="mt-2.5 p-2.5 rounded-lg bg-[#06080A] border border-[#2DD4BF]/30">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-semibold text-[#2DD4BF]">${selectedV.name}</span>
+                  <button data-cath-vessel="${selectedV.id}" class="text-[10.5px] px-2 py-0.5 rounded bg-[#2DD4BF]/15 border border-[#2DD4BF]/40 text-[#2DD4BF] hover:bg-[#2DD4BF]/25 cursor-pointer">Catheterize ↗</button>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${selectedV.info}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (state.studyTab === 'variants') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Anatomic Variants · ${mod.short}</span>
+            <span class="text-[10.5px] text-slate-500">Live 3D geometry</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${mod.variants.map(v => `
+              <button class="variant-card ${state.variantId === v.id ? 'active' : ''}" data-variant="${v.id}">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11.5px] font-semibold ${state.variantId === v.id ? 'text-[#2DD4BF]' : 'text-slate-100'}">${v.code}</span>
+                  <span class="mono text-[10px] text-slate-400">${v.freq}</span>
+                </div>
+                <div class="text-[11px] text-slate-300 mt-0.5 truncate">${v.title}</div>
+                <div class="text-[10px] text-slate-500 mt-1 line-clamp-2 leading-snug">${v.desc}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.studyTab === 'check') {
+        const m = state.originMetrics;
+        const opt = getActiveOptimalAngles();
+        const color = m.score >= 80 ? '#10B981' : (m.score >= 55 ? '#F59E0B' : '#F43F5E');
+        const icon = m.score >= 80 ? '✓' : '⚠';
+        body.innerHTML = `
+          <div class="p-3 rounded-lg bg-[#06080A] border border-white/[0.08] flex items-center justify-between">
+            <div>
+              <div class="text-[10.5px] uppercase tracking-wider text-slate-500">Live Origin Score</div>
+              <div id="check-status-pill" class="text-[13px] font-semibold mt-0.5" style="color:${color}">${icon} ${m.status}</div>
+            </div>
+            <div id="check-big-score" class="mono text-[30px] font-bold leading-none" style="color:${color}">${m.score}</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-lg bg-white/[0.02] border border-white/[0.07]">
+              <div class="text-[10px] text-slate-500">Fork Angle</div>
+              <div id="check-fork-val" class="mono text-[13px] font-semibold text-slate-100 mt-0.5">${m.forkAngle}°</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white/[0.02] border border-white/[0.07]">
+              <div class="text-[10px] text-slate-500">Foreshorten</div>
+              <div id="check-fore-val" class="mono text-[13px] font-semibold text-slate-100 mt-0.5">${m.foreshort}%</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white/[0.02] border border-white/[0.07]">
+              <div class="text-[10px] text-slate-500">Overlap</div>
+              <div id="check-over-val" class="mono text-[12px] font-semibold text-slate-100 mt-0.5">${m.overlap}</div>
+            </div>
+          </div>
+          <div id="check-tip-box" class="p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.07] text-[11.5px] text-slate-300 leading-relaxed">${m.tip}</div>
+          <div class="flex items-center gap-2">
+            <button id="check-snap-opt" class="flex-1 h-8 rounded-md bg-[#2DD4BF]/15 border border-[#2DD4BF]/40 text-[#2DD4BF] text-[11.5px] font-medium hover:bg-[#2DD4BF]/25 cursor-pointer">Optimal (${formatAngleShort(opt.rot, opt.tilt)})</button>
+            <button id="check-snap-ap" class="h-8 px-3 rounded-md bg-white/5 border border-white/10 text-slate-300 text-[11.5px] hover:bg-white/10 cursor-pointer">Reset AP</button>
+          </div>
+        `;
+      }
+    } else if (state.mode === 'drill') {
+      $('practice-study-title').textContent = `Angle Drill · Round ${state.drill.round}`;
+      const opt = getActiveOptimalAngles();
+      const vObj = mod.variants.find(v => v.id === state.variantId) || mod.variants[0];
+      body.innerHTML = `
+        <div class="p-3 rounded-lg bg-[#06080A] border border-white/[0.08] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2DD4BF]">Objective</span>
+            <span class="mono text-[11px] text-slate-400">Streak: ${state.drill.streak}</span>
+          </div>
+          <p class="text-[12px] text-slate-200 leading-relaxed">
+            Rotate the C-arm to cleanly open the <strong class="text-[#F59E0B]">${mod.short} target origin</strong> (${vObj.code}: ${vObj.title}). Minimize foreshortening and trunk overlap, then lock your projection.
+          </p>
+        </div>
+        ${state.drill.locked ? `
+          <div class="p-3 rounded-lg border ${state.drill.lastScore >= 80 ? 'bg-[#10B981]/10 border-[#10B981]/40' : 'bg-[#F59E0B]/10 border-[#F59E0B]/40'} space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-semibold ${state.drill.lastScore >= 80 ? 'text-[#10B981]' : 'text-[#F59E0B]'}">${state.drill.lastScore >= 80 ? '✓ Origin Opened!' : 'Partial Opening'}</span>
+              <span class="mono text-[16px] font-bold text-slate-100">${state.drill.lastScore}/100</span>
+            </div>
+            <div class="text-[11px] text-slate-300">Your view: <span class="mono">${formatAngleShort(state.rot, state.tilt)}</span></div>
+            <div class="text-[11px] text-slate-300">Reference window: <span class="mono text-[#2DD4BF]">${formatAngleShort(opt.rot, opt.tilt)}</span></div>
+          </div>
+          <button id="drill-next-btn" class="w-full h-9 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] cursor-pointer">Next Random Variant →</button>
+        ` : `
+          <button id="drill-lock-btn" class="w-full h-9 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] cursor-pointer">Lock Angle &amp; Score</button>
+          <p class="text-[11px] text-slate-500 text-center">Drag the angiogram, C-arm room model, or 2D gimbal to adjust.</p>
+        `}
+      `;
+    } else if (state.mode === 'branch') {
+      $('practice-study-title').textContent = 'Name That Branch';
+      if (!state.branchQuiz.targetId) setupBranchQuiz();
+      const targetV = vessels.find(v => v.id === state.branchQuiz.targetId);
+      body.innerHTML = `
+        <div class="flex items-center justify-between text-[11.5px]">
+          <span class="text-slate-400">Identify the <span class="text-[#2DD4BF] font-semibold">pulsing cyan vessel</span></span>
+          <span class="mono text-slate-300">${state.branchQuiz.score}/${state.branchQuiz.total}</span>
+        </div>
+        <div class="space-y-1.5">
+          ${state.branchQuiz.options.map(opt => {
+            let cls = 'border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-slate-200';
+            if (state.branchQuiz.answered) {
+              if (opt.id === state.branchQuiz.targetId) cls = 'border-[#10B981] bg-[#10B981]/15 text-[#10B981]';
+              else if (opt.id === state.branchQuiz.answered) cls = 'border-[#F43F5E] bg-[#F43F5E]/15 text-[#F43F5E]';
+              else cls = 'border-white/5 bg-transparent text-slate-500';
+            }
+            return `<button class="w-full text-left px-3 py-2 rounded-lg border text-[12px] font-medium transition cursor-pointer ${cls}" data-branch-ans="${opt.id}">${opt.name}</button>`;
+          }).join('')}
+        </div>
+        ${state.branchQuiz.answered && targetV ? `
+          <div class="p-2.5 rounded-lg bg-[#06080A] border border-white/10 text-[11.5px] text-slate-300 leading-relaxed">
+            <strong class="text-slate-100">${targetV.short}:</strong> ${targetV.info}
+          </div>
+          <button id="branch-next-btn" class="w-full h-8 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] cursor-pointer">Next Vessel →</button>
+        ` : ''}
+      `;
+    } else if (state.mode === 'cases') {
+      $('practice-study-title').textContent = `Clinical Cases · ${mod.short}`;
+      const c = mod.cases[state.activeCaseIdx % mod.cases.length];
+      body.innerHTML = `
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          ${mod.cases.map((cs, idx) => `
+            <button data-case-idx="${idx}" class="px-2.5 h-7 rounded-md text-[11px] font-medium border shrink-0 cursor-pointer ${idx === state.activeCaseIdx ? 'bg-[#2DD4BF]/15 border-[#2DD4BF]/45 text-[#2DD4BF]' : 'bg-white/[0.02] border-white/10 text-slate-400'}">Case ${idx + 1}</button>
+          `).join('')}
+        </div>
+        <div class="p-3 rounded-lg bg-[#06080A] border border-white/[0.08] space-y-2">
+          <div class="text-[13px] font-semibold text-slate-100">${c.title}</div>
+          <p class="text-[11.5px] text-slate-300 leading-relaxed">${c.prompt}</p>
+          <div class="pt-2 border-t border-white/[0.07] text-[11px] text-[#2DD4BF]">Tip: ${c.tip}</div>
+        </div>
+        <div class="flex gap-2">
+          <button id="case-verify-btn" class="flex-1 h-8 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[11.5px] cursor-pointer">Check My Working View</button>
+          <button id="case-reset-btn" class="h-8 px-3 rounded-md bg-white/5 border border-white/10 text-slate-300 text-[11.5px] cursor-pointer">Reset</button>
+        </div>
+      `;
+    } else if (state.mode === 'test') {
+      $('practice-study-title').textContent = 'Competency Assessment';
+      const ts = state.testState;
+      if (ts.done) {
+        body.innerHTML = `
+          <div class="p-4 rounded-lg bg-[#06080A] border border-[#2DD4BF]/35 text-center space-y-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Assessment Complete</div>
+            <div class="mono text-[34px] font-bold text-[#2DD4BF]">${ts.score} / 3</div>
+            <p class="text-[11.5px] text-slate-300">Combined C-arm angle optimization &amp; branch recognition score for ${mod.short}.</p>
+            <button id="test-restart-btn" class="mt-2 h-8 px-4 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] cursor-pointer">Retake Assessment</button>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>Question ${ts.idx + 1} of 3</span>
+            <span class="mono text-[#2DD4BF]">Score: ${ts.score}</span>
+          </div>
+          <div class="p-3 rounded-lg bg-[#06080A] border border-white/[0.08] space-y-2">
+            <div class="text-[12.5px] font-semibold text-slate-100">Q${ts.idx + 1}: Profile the Target Ostium</div>
+            <p class="text-[11.5px] text-slate-300 leading-relaxed">
+              Achieve an Origin Check score of <strong class="text-[#10B981]">≥ 80</strong> on the live angiogram without using the Classic preset, then submit.
+            </p>
+          </div>
+          <button id="test-submit-btn" class="w-full h-9 rounded-md bg-[#2DD4BF] text-[#041312] font-semibold text-[12px] cursor-pointer">Submit Current Projection</button>
+        `;
+      }
+    }
+
+    bindStudyBodyEvents();
+  }
+
+  function setupBranchQuiz() {
+    const vessels = getActiveVessels().filter(v => v.key);
+    const target = vessels[Math.floor(Math.random() * vessels.length)] || vessels[0];
+    const others = vessels.filter(v => v.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    const options = [target, ...others].sort(() => Math.random() - 0.5);
+    state.branchQuiz.targetId = target.id;
+    state.branchQuiz.options = options;
+    state.branchQuiz.answered = null;
+  }
+
+  function bindStudyBodyEvents() {
+    const body = $('study-body');
+    body.querySelectorAll('[data-select-vessel]').forEach(el => {
+      el.addEventListener('click', () => {
+        const vid = el.dataset.selectVessel;
+        state.selectedVessel = state.selectedVessel === vid ? null : vid;
+        renderStudyModule();
+        renderAll();
+      });
+    });
+    body.querySelectorAll('[data-cath-vessel]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        catheterizeVessel(el.dataset.cathVessel);
+      });
+    });
+    body.querySelectorAll('[data-variant]').forEach(el => {
+      el.addEventListener('click', () => {
+        state.variantId = el.dataset.variant;
+        state.catheterVessel = null;
+        triggerBolusReplay();
+        renderStudyModule();
+        renderAll();
+      });
+    });
+    const optBtn = $('check-snap-opt');
+    if (optBtn) optBtn.addEventListener('click', () => snapToOptimal());
+    const apBtn = $('check-snap-ap');
+    if (apBtn) apBtn.addEventListener('click', () => animateAnglesTo(0, 0));
+
+    const drillLock = $('drill-lock-btn');
+    if (drillLock) drillLock.addEventListener('click', () => {
+      state.drill.locked = true;
+      state.drill.lastScore = state.originMetrics.score;
+      state.drill.streak = state.originMetrics.score >= 80 ? state.drill.streak + 1 : 0;
+      renderStudyModule();
+    });
+    const drillNext = $('drill-next-btn');
+    if (drillNext) drillNext.addEventListener('click', () => {
+      const mod = MODULES[state.moduleId];
+      const nextV = mod.variants[Math.floor(Math.random() * mod.variants.length)];
+      state.variantId = nextV.id;
+      state.drill.locked = false;
+      state.drill.round++;
+      animateAnglesTo((Math.random() > 0.5 ? 1 : -1) * Math.round(Math.random() * 14), Math.round((Math.random() - 0.5) * 14));
+      triggerBolusReplay();
+      renderStudyModule();
+    });
+
+    body.querySelectorAll('[data-branch-ans]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.branchQuiz.answered) return;
+        state.branchQuiz.answered = btn.dataset.branchAns;
+        state.branchQuiz.total++;
+        if (btn.dataset.branchAns === state.branchQuiz.targetId) {
+          state.branchQuiz.score++;
+          showToast('Correct branch identified!');
+        } else {
+          showToast('Not quite — review the vessel course below.');
+        }
+        renderStudyModule();
+      });
+    });
+    const branchNext = $('branch-next-btn');
+    if (branchNext) branchNext.addEventListener('click', () => {
+      setupBranchQuiz();
+      renderStudyModule();
+      renderAll();
+    });
+
+    body.querySelectorAll('[data-case-idx]').forEach(btn => {
+      btn.addEventListener('click', () => loadCase(Number(btn.dataset.caseIdx)));
+    });
+    const caseVerify = $('case-verify-btn');
+    if (caseVerify) caseVerify.addEventListener('click', () => {
+      const s = state.originMetrics.score;
+      showToast(s >= 80 ? `✓ Excellent working view! Origin Score ${s}` : `Origin Score ${s} — rotate further to open the ostium.`);
+    });
+    const caseReset = $('case-reset-btn');
+    if (caseReset) caseReset.addEventListener('click', () => loadCase(state.activeCaseIdx));
+
+    const testSub = $('test-submit-btn');
+    if (testSub) testSub.addEventListener('click', () => {
+      const passed = state.originMetrics.score >= 80;
+      if (passed) state.testState.score++;
+      showToast(passed ? `✓ Q${state.testState.idx + 1} Passed (Score ${state.originMetrics.score})` : `Q${state.testState.idx + 1}: Score ${state.originMetrics.score} (<80)`);
+      state.testState.idx++;
+      if (state.testState.idx >= 3) {
+        state.testState.done = true;
+      } else {
+        const mod = MODULES[state.moduleId];
+        state.variantId = mod.variants[state.testState.idx % mod.variants.length].id;
+        animateAnglesTo(0, 0);
+        triggerBolusReplay();
+      }
+      renderStudyModule();
+    });
+    const testRestart = $('test-restart-btn');
+    if (testRestart) testRestart.addEventListener('click', () => {
+      state.testState = { idx: 0, score: 0, done: false, answered: false };
+      animateAnglesTo(0, 0);
+      renderStudyModule();
+    });
+  }
+
+  /* =========================================================================
+     11. SMOOTH ANIMATIONS (BOLUS REPLAY & ANGLE TRANSITIONS)
+  ========================================================================= */
+  let animAngleReq = null;
+  function animateAnglesTo(targetRot, targetTilt) {
+    if (animAngleReq) cancelAnimationFrame(animAngleReq);
+    const startRot = state.rot, startTilt = state.tilt;
+    const t0 = performance.now();
+    const dur = 320;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      state.rot = startRot + (targetRot - startRot) * ease;
+      state.tilt = startTilt + (targetTilt - startTilt) * ease;
+      renderAll();
+      if (p < 1) animAngleReq = requestAnimationFrame(step);
+      else animAngleReq = null;
+    };
+    animAngleReq = requestAnimationFrame(step);
+  }
+
+  function snapToOptimal() {
+    const opt = getActiveOptimalAngles();
+    animateAnglesTo(opt.rot, opt.tilt);
+  }
+
+  let bolusReq = null;
+  function triggerBolusReplay() {
+    if (bolusReq) cancelAnimationFrame(bolusReq);
+    state.bolus = 0.0;
+    state.bolusPlaying = true;
+    const t0 = performance.now();
+    const dur = 1450;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      state.bolus = p;
+      renderAll();
+      if (p < 1 && state.bolusPlaying) bolusReq = requestAnimationFrame(step);
+      else { state.bolusPlaying = false; bolusReq = null; }
+    };
+    bolusReq = requestAnimationFrame(step);
+  }
+
+  /* =========================================================================
+     12. MODULE / MODE / CATHETERIZATION ACTIONS
+  ========================================================================= */
+  function populateRunOptions() {
+    const mod = MODULES[state.moduleId];
+    const list = $('run-options-list');
+    list.innerHTML = mod.runs.map(r => `
+      <button data-run="${r.id}" class="w-full text-left px-2.5 py-1.5 rounded-md text-[11.5px] hover:bg-white/5 flex items-center justify-between cursor-pointer ${r.id === state.runId ? 'text-[#2DD4BF] bg-[#2DD4BF]/10' : 'text-slate-200'}">
+        <span>${r.label}</span>
+        ${r.id === state.runId ? '<span>✓</span>' : ''}
+      </button>
+    `).join('');
+    list.querySelectorAll('[data-run]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.runId = btn.dataset.run;
+        state.catheterVessel = null;
+        closeAllPopovers();
+        populateRunOptions();
+        triggerBolusReplay();
+      });
+    });
+  }
+
+  function switchModule(modId) {
+    if (!MODULES[modId]) return;
+    state.moduleId = modId;
+    const mod = MODULES[modId];
+    state.variantId = mod.defaultVariant;
+    state.runId = mod.defaultRun;
+    state.catheterVessel = null;
+    state.selectedVessel = null;
+    state.branchQuiz.targetId = null;
+
+    document.querySelectorAll('#module-switcher [data-mod]').forEach(b => b.classList.toggle('active', b.dataset.mod === modId));
+    populateRunOptions();
+    const opt = getActiveOptimalAngles();
+    animateAnglesTo(opt.rot, opt.tilt);
+    triggerBolusReplay();
+    renderStudyModule();
+    showToast(`Loaded ${mod.name}`);
+  }
+
+  function switchMode(newMode) {
+    state.mode = newMode;
+    document.querySelectorAll('#mode-tabs .mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === newMode));
+    if (newMode === 'drill') {
+      state.drill.locked = false;
+      animateAnglesTo(0, 0);
+    } else if (newMode === 'branch') {
+      setupBranchQuiz();
+    } else if (newMode === 'cases') {
+      loadCase(0);
+    } else if (newMode === 'test') {
+      state.testState = { idx: 0, score: 0, done: false, answered: false };
+      animateAnglesTo(0, 0);
+    }
+    if (state.layout === 'phone') {
+      setPhoneTab(newMode === 'explore' ? 'learn' : 'practice');
+    }
+    renderStudyModule();
+    renderAll();
+  }
+
+  function loadCase(idx) {
+    const mod = MODULES[state.moduleId];
+    state.activeCaseIdx = idx % mod.cases.length;
+    const c = mod.cases[state.activeCaseIdx];
+    state.variantId = c.variant;
+    state.runId = c.run;
+    state.catheterVessel = null;
+    populateRunOptions();
+    animateAnglesTo(c.start.rot, c.start.tilt);
+    triggerBolusReplay();
+    renderStudyModule();
+  }
+
+  function catheterizeVessel(vid) {
+    state.catheterVessel = vid;
+    state.catheterizeMode = true;
+    const v = getActiveVessels().find(x => x.id === vid);
+    if (v) showToast(`Selective microcatheter bolus: ${v.name}`);
+    triggerBolusReplay();
+  }
+
+  function setPhoneTab(tab) {
+    state.phoneTab = tab;
+    appRoot.setAttribute('data-phone-tab', tab);
+    document.querySelectorAll('#phone-bottom-nav .phone-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.ptab === tab));
+    if (tab === 'learn') {
+      state.mode = 'explore';
+      state.studyTab = 'guide';
+    } else if (tab === 'variants') {
+      state.mode = 'explore';
+      state.studyTab = 'variants';
+    } else if (tab === 'practice') {
+      if (state.mode === 'explore') state.mode = 'drill';
+    }
+    renderStudyModule();
+    requestAnimationFrame(() => { resizeCanvases(); renderAll(); });
+  }
+
+  /* =========================================================================
+     13. POINTER DRAG INTERACTIONS (ANGIOGRAM, C-ARM, 2D GIMBAL, CT, HIT-TEST)
+  ========================================================================= */
+  function hitTestVessel(px, py) {
+    let bestId = null;
+    let bestDist = 15;
+    for (const item of state.projectedVessels) {
+      const pts = item.pts2;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const l2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2));
+        const dist = Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+        if (dist < bestDist) { bestDist = dist; bestId = item.v.id; }
+      }
+    }
+    return bestId;
+  }
+
+  function getCanvasCoords(canvas, e) {
+    const r = canvas.getBoundingClientRect();
+    const scaleX = canvas.parentElement.clientWidth / r.width;
+    const scaleY = canvas.parentElement.clientHeight / r.height;
+    return { x: (e.clientX - r.left) * scaleX, y: (e.clientY - r.top) * scaleY };
+  }
+
+  // Angiogram Drag + Catheterize Click/Hover
+  let angioDrag = null;
+  dsaCanvas.addEventListener('pointerdown', (e) => {
+    closeAllPopovers();
+    dsaCanvas.setPointerCapture(e.pointerId);
+    const pt = getCanvasCoords(dsaCanvas, e);
+    angioDrag = { sx: e.clientX, sy: e.clientY, startRot: state.rot, startTilt: state.tilt, moved: false, pt };
+  });
+  dsaCanvas.addEventListener('pointermove', (e) => {
+    const pt = getCanvasCoords(dsaCanvas, e);
+    if (angioDrag) {
+      const dx = e.clientX - angioDrag.sx;
+      const dy = e.clientY - angioDrag.sy;
+      if (Math.hypot(dx, dy) > 4) angioDrag.moved = true;
+      if (angioDrag.moved) {
+        state.rot = Math.max(-65, Math.min(65, angioDrag.startRot + dx * 0.42));
+        state.tilt = Math.max(-40, Math.min(40, angioDrag.startTilt - dy * 0.36));
+        renderAll();
+      }
+    } else if (state.catheterizeMode) {
+      const hit = hitTestVessel(pt.x, pt.y);
+      if (hit !== state.hoverVessel) {
+        state.hoverVessel = hit;
+        renderAngiogram();
+      }
+    }
+  });
+  dsaCanvas.addEventListener('pointerup', (e) => {
+    if (angioDrag && !angioDrag.moved && state.catheterizeMode) {
+      const pt = getCanvasCoords(dsaCanvas, e);
+      const hit = hitTestVessel(pt.x, pt.y);
+      if (hit) catheterizeVessel(hit);
+    }
+    angioDrag = null;
+  });
+
+  // Instrument Canvas Drag (C-arm / 3D orbit, or CT crosshair click/drag)
+  let instDrag = null;
+  instCanvas.addEventListener('pointerdown', (e) => {
+    closeAllPopovers();
+    instCanvas.setPointerCapture(e.pointerId);
+    if (state.instTab === 'ct') {
+      const pt = getCanvasCoords(instCanvas, e);
+      state.ctCross = {
+        x: Math.max(0.08, Math.min(0.92, pt.x / instCanvas.parentElement.clientWidth)),
+        y: Math.max(0.08, Math.min(0.84, pt.y / instCanvas.parentElement.clientHeight)),
+      };
+      instDrag = { ct: true };
+      renderInstrument();
+    } else {
+      instDrag = { sx: e.clientX, sy: e.clientY, startRot: state.rot, startTilt: state.tilt };
+    }
+  });
+  instCanvas.addEventListener('pointermove', (e) => {
+    if (!instDrag) return;
+    if (instDrag.ct) {
+      const pt = getCanvasCoords(instCanvas, e);
+      state.ctCross = {
+        x: Math.max(0.08, Math.min(0.92, pt.x / instCanvas.parentElement.clientWidth)),
+        y: Math.max(0.08, Math.min(0.84, pt.y / instCanvas.parentElement.clientHeight)),
+      };
+      renderInstrument();
+    } else {
+      const dx = e.clientX - instDrag.sx;
+      const dy = e.clientY - instDrag.sy;
+      state.rot = Math.max(-65, Math.min(65, instDrag.startRot + dx * 0.55));
+      state.tilt = Math.max(-40, Math.min(40, instDrag.startTilt - dy * 0.45));
+      renderAll();
+    }
+  });
+  instCanvas.addEventListener('pointerup', () => { instDrag = null; });
+
+  // 2D Gimbal Joystick Square
+  let gimbalActive = false;
+  function updateFromGimbal(e) {
+    const r = gimbalPad.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    state.rot = Math.round((nx * 130) - 65);
+    state.tilt = Math.round(((1 - ny) * 80) - 40);
+    renderAll();
+  }
+  gimbalPad.addEventListener('pointerdown', (e) => {
+    gimbalActive = true;
+    gimbalPad.setPointerCapture(e.pointerId);
+    updateFromGimbal(e);
+  });
+  gimbalPad.addEventListener('pointermove', (e) => { if (gimbalActive) updateFromGimbal(e); });
+  gimbalPad.addEventListener('pointerup', () => { gimbalActive = false; });
+
+  /* =========================================================================
+     14. POPOVERS, MODALS & CONTROLS WIRING
+  ========================================================================= */
+  const POPOVER_IDS = ['tracks-popover', 'settings-popover', 'more-popover', 'run-popover', 'scrubber-popover', 'labels-popover', 'angle-edit-pop', 'origin-breakdown-pop', 'phone-menu-popover'];
+  function closeAllPopovers(exceptId = null) {
+    POPOVER_IDS.forEach(id => {
+      if (id !== exceptId) $(id).classList.add('hidden');
+    });
+  }
+  function togglePopover(id) {
+    const el = $(id);
+    const willOpen = el.classList.contains('hidden');
+    closeAllPopovers(willOpen ? id : null);
+    el.classList.toggle('hidden', !willOpen);
+    return willOpen;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast-banner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  // Device Harness Switcher
+  document.querySelectorAll('#viewport-switcher .harness-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.viewport = btn.dataset.vp;
+      document.querySelectorAll('#viewport-switcher .harness-pill').forEach(b => b.classList.toggle('active', b === btn));
+      closeAllPopovers();
+      applyViewport();
+    });
+  });
+  window.addEventListener('resize', () => applyViewport());
+
+  // Module & Mode Switchers
+  document.querySelectorAll('#module-switcher [data-mod]').forEach(btn => {
+    btn.addEventListener('click', () => { closeAllPopovers(); switchModule(btn.dataset.mod); });
+  });
+  $('tracks-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('tracks-popover'); });
+  document.querySelectorAll('#tracks-popover .track-opt').forEach(btn => {
+    btn.addEventListener('click', () => { closeAllPopovers(); switchModule(btn.dataset.mod); });
+  });
+  document.querySelectorAll('#tracks-popover .track-preview').forEach(btn => {
+    btn.addEventListener('click', () => {
+      closeAllPopovers();
+      showToast(`${btn.dataset.trackName} — additional curriculum track preview`);
+    });
+  });
+
+  document.querySelectorAll('#mode-tabs .mode-tab').forEach(btn => {
+    btn.addEventListener('click', () => { closeAllPopovers(); switchMode(btn.dataset.mode); });
+  });
+
+  // Top Bar Right Actions
+  $('settings-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('settings-popover'); });
+  $('phone-settings-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('settings-popover'); });
+  $('more-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('more-popover'); });
+  $('phone-more-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('more-popover'); });
+
+  function openProcedureModal() {
+    closeAllPopovers();
+    const mod = MODULES[state.moduleId];
+    const v = mod.variants.find(x => x.id === state.variantId) || mod.variants[0];
+    $('pm-case').textContent = `${mod.short} · ${v.code}`;
+    $('pm-angle').textContent = formatAngleShort(state.rot, state.tilt);
+    $('pm-score').textContent = `${state.originMetrics.score} · ${state.originMetrics.status}`;
+    $('procedure-modal').classList.remove('hidden');
+  }
+  $('proc-mode-btn').addEventListener('click', openProcedureModal);
+  $('more-proc-btn').addEventListener('click', openProcedureModal);
+  $('proc-close-btn').addEventListener('click', () => $('procedure-modal').classList.add('hidden'));
+  $('proc-cancel-btn').addEventListener('click', () => $('procedure-modal').classList.add('hidden'));
+  $('proc-launch-btn').addEventListener('click', () => {
+    $('procedure-modal').classList.add('hidden');
+    state.catheterizeMode = true;
+    state.modality = 'road';
+    renderAll();
+    showToast('Procedure Mode handoff preview activated (Live Roadmap + Microcatheter)');
+  });
+
+  function openShortcutsModal() {
+    closeAllPopovers();
+    $('info-modal-title').textContent = 'Keyboard Shortcuts';
+    $('info-modal-body').innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        ${[
+          ['Space', 'Replay contrast bolus'],
+          ['Arrow Keys', 'Nudge C-arm ±3°'],
+          ['R', 'Toggle Right / Left side'],
+          ['1 / 2 / 3', 'DSA / Fluoro / Roadmap'],
+          ['L', 'Cycle Labels (Off/Key/All)'],
+          ['T / D', 'Toggle Target / Danger'],
+          ['C', 'Toggle Catheterize mode'],
+          ['A / O', 'Snap AP / Classic Oblique'],
+          ['E', 'Expand Instrument module'],
+        ].map(([k, d]) => `
+          <div class="flex items-center justify-between p-2 rounded bg-[#06080A] border border-white/[0.07]">
+            <span class="text-slate-300 text-[11px]">${d}</span>
+            <kbd class="mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-[#2DD4BF]">${k}</kbd>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    $('info-modal').classList.remove('hidden');
+  }
+  function openCitationsModal() {
+    closeAllPopovers();
+    const mod = MODULES[state.moduleId];
+    $('info-modal-title').textContent = `Clinical Citations · ${mod.short}`;
+    $('info-modal-body').innerHTML = mod.citations.map(c => `<div class="p-2.5 rounded bg-[#06080A] border border-white/[0.07] leading-relaxed">${c}</div>`).join('');
+    $('info-modal').classList.remove('hidden');
+  }
+  $('keys-btn').addEventListener('click', openShortcutsModal);
+  $('more-keys-btn').addEventListener('click', openShortcutsModal);
+  $('more-sources-btn').addEventListener('click', openCitationsModal);
+  $('more-reset-btn').addEventListener('click', () => {
+    closeAllPopovers();
+    state.catheterVessel = null;
+    state.catheterizeMode = false;
+    state.selectedVessel = null;
+    snapToOptimal();
+    triggerBolusReplay();
+    showToast('View & catheter reset');
+  });
+  $('info-close-btn').addEventListener('click', () => $('info-modal').classList.add('hidden'));
+
+  // Angiogram Corner Telemetry Popovers
+  function openAngleEditPop() {
+    const opened = togglePopover('angle-edit-pop');
+    if (opened) {
+      $('input-rot').value = Math.round(state.rot);
+      $('input-tilt').value = Math.round(state.tilt);
+      $('input-rot').focus();
+    }
+  }
+  $('telemetry-angle-btn').addEventListener('click', (e) => { e.stopPropagation(); openAngleEditPop(); });
+  $('strip-rot-btn').addEventListener('click', (e) => { e.stopPropagation(); openAngleEditPop(); });
+  $('strip-tilt-btn').addEventListener('click', (e) => { e.stopPropagation(); openAngleEditPop(); });
+  $('angle-apply-btn').addEventListener('click', () => {
+    const r = Math.max(-65, Math.min(65, Number($('input-rot').value) || 0));
+    const t = Math.max(-40, Math.min(40, Number($('input-tilt').value) || 0));
+    closeAllPopovers();
+    animateAnglesTo(r, t);
+  });
+  $('angle-ap-quick').addEventListener('click', () => { closeAllPopovers(); animateAnglesTo(0, 0); });
+  $('angle-classic-quick').addEventListener('click', () => { closeAllPopovers(); snapToOptimal(); });
+
+  $('origin-badge-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('origin-breakdown-pop'); });
+  $('ob-snap-opt').addEventListener('click', () => { closeAllPopovers(); snapToOptimal(); });
+  $('ob-snap-ap').addEventListener('click', () => { closeAllPopovers(); animateAnglesTo(0, 0); });
+
+  // Precision Bar Controls
+  document.querySelectorAll('#side-toggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.side === btn.dataset.side) return;
+      state.side = btn.dataset.side;
+      state.rot = -state.rot;
+      triggerBolusReplay();
+    });
+  });
+  $('run-select-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('run-popover'); });
+  $('replay-btn').addEventListener('click', () => triggerBolusReplay());
+  $('scrubber-pop-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('scrubber-popover'); });
+  $('bolus-scrubber').addEventListener('input', (e) => {
+    state.bolusPlaying = false;
+    state.bolus = Number(e.target.value) / 100;
+    renderAll();
+  });
+  $('scrubber-play-btn').addEventListener('click', () => { closeAllPopovers(); triggerBolusReplay(); });
+  $('scrubber-pause-btn').addEventListener('click', () => { state.bolusPlaying = false; state.bolus = 0.72; renderAll(); });
+
+  $('catheterize-btn').addEventListener('click', () => {
+    state.catheterizeMode = !state.catheterizeMode;
+    if (!state.catheterizeMode) state.catheterVessel = null;
+    renderAll();
+  });
+  $('cath-reset-btn').addEventListener('click', () => {
+    state.catheterVessel = null;
+    triggerBolusReplay();
+  });
+
+  document.querySelectorAll('#modality-toggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.modality = btn.dataset.modImg; renderAll(); });
+  });
+  $('labels-btn').addEventListener('click', (e) => { e.stopPropagation(); togglePopover('labels-popover'); });
+  document.querySelectorAll('#labels-popover button').forEach(btn => {
+    btn.addEventListener('click', () => { state.labelsMode = btn.dataset.lbl; closeAllPopovers(); renderAll(); });
+  });
+  $('target-btn').addEventListener('click', () => { state.highlightTarget = !state.highlightTarget; renderAll(); });
+  $('danger-btn').addEventListener('click', () => { state.highlightDanger = !state.highlightDanger; renderAll(); });
+
+  // Phone Console & Top Bar Controls
+  $('ph-side-btn').addEventListener('click', () => { state.side = state.side === 'R' ? 'L' : 'R'; state.rot = -state.rot; triggerBolusReplay(); });
+  $('ph-replay-btn').addEventListener('click', () => triggerBolusReplay());
+  $('ph-cath-btn').addEventListener('click', () => { state.catheterizeMode = !state.catheterizeMode; if (!state.catheterizeMode) state.catheterVessel = null; renderAll(); });
+  $('ph-modimg-btn').addEventListener('click', () => {
+    const order = ['dsa', 'fluoro', 'road'];
+    state.modality = order[(order.indexOf(state.modality) + 1) % 3];
+    renderAll();
+  });
+  $('ph-labels-btn').addEventListener('click', () => {
+    const order = ['off', 'key', 'all'];
+    state.labelsMode = order[(order.indexOf(state.labelsMode) + 1) % 3];
+    renderAll();
+  });
+  $('ph-target-btn').addEventListener('click', () => { state.highlightTarget = !state.highlightTarget; renderAll(); });
+  $('ph-danger-btn').addEventListener('click', () => { state.highlightDanger = !state.highlightDanger; renderAll(); });
+  $('ph-apobl-btn').addEventListener('click', () => {
+    if (Math.abs(state.rot) < 8 && Math.abs(state.tilt) < 5) snapToOptimal();
+    else animateAnglesTo(0, 0);
+  });
+  $('ph-run-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const mod = MODULES[state.moduleId];
+    const pop = $('phone-menu-popover');
+    pop.innerHTML = `<div class="text-[10px] uppercase tracking-wider text-slate-500 px-2 py-1">Injection Run</div>` +
+      mod.runs.map(r => `<button data-phrun="${r.id}" class="w-full text-left px-3 py-2 rounded text-[12px] ${r.id === state.runId ? 'text-[#2DD4BF] bg-[#2DD4BF]/10' : 'text-slate-200'}">${r.label}</button>`).join('');
+    togglePopover('phone-menu-popover');
+    pop.querySelectorAll('[data-phrun]').forEach(b => b.addEventListener('click', () => {
+      state.runId = b.dataset.phrun; state.catheterVessel = null; closeAllPopovers(); populateRunOptions(); triggerBolusReplay();
+    }));
+  });
+  $('phone-mod-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pop = $('phone-menu-popover');
+    pop.innerHTML = `<div class="text-[10px] uppercase tracking-wider text-slate-500 px-2 py-1">Switch Module</div>` +
+      ['pae', 'ufe', 'gae'].map(id => `<button data-phmod="${id}" class="w-full text-left px-3 py-2 rounded text-[12px] ${id === state.moduleId ? 'text-[#2DD4BF] bg-[#2DD4BF]/10' : 'text-slate-200'}">${MODULES[id].short} · ${MODULES[id].name}</button>`).join('');
+    togglePopover('phone-menu-popover');
+    pop.querySelectorAll('[data-phmod]').forEach(b => b.addEventListener('click', () => { closeAllPopovers(); switchModule(b.dataset.phmod); }));
+  });
+  $('phone-mode-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pop = $('phone-menu-popover');
+    const modes = [['explore', 'Explore'], ['drill', 'Angle Drill'], ['branch', 'Name Branch'], ['cases', 'Cases'], ['test', 'Test']];
+    pop.innerHTML = `<div class="text-[10px] uppercase tracking-wider text-slate-500 px-2 py-1">Learning Mode</div>` +
+      modes.map(([id, lbl]) => `<button data-phmode="${id}" class="w-full text-left px-3 py-2 rounded text-[12px] ${id === state.mode ? 'text-[#2DD4BF] bg-[#2DD4BF]/10' : 'text-slate-200'}">${lbl}</button>`).join('');
+    togglePopover('phone-menu-popover');
+    pop.querySelectorAll('[data-phmode]').forEach(b => b.addEventListener('click', () => { closeAllPopovers(); switchMode(b.dataset.phmode); }));
+  });
+  document.querySelectorAll('#phone-bottom-nav .phone-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => setPhoneTab(btn.dataset.ptab));
+  });
+
+  // Instrument Module Controls (C-arm | 3D | CT + Expand + Presets + CT Slider)
+  document.querySelectorAll('#instrument-tabs .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.instTab = btn.dataset.inst;
+      document.querySelectorAll('#instrument-tabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      $('ct-controls-overlay').classList.toggle('hidden', state.instTab !== 'ct');
+      $('carm-control-strip').classList.toggle('hidden', state.instTab === 'ct');
+      const tags = { carm: 'DRAG TO ORBIT C-ARM', '3d': 'DRAG 3D VASCULAR TREE', ct: 'CLICK CROSSHAIR · SCRUB Z-SLICE' };
+      $('inst-corner-tag').textContent = tags[state.instTab];
+      $('inst-status-pill').textContent = state.instTab === 'ct' ? 'Real-CT MPR' : 'Live Sync';
+      requestAnimationFrame(() => { resizeCanvases(); renderInstrument(); });
+    });
+  });
+
+  $('ct-slice-slider').addEventListener('input', (e) => {
+    state.ctSlice = Number(e.target.value);
+    $('ct-slice-readout').textContent = `Z ${state.ctSlice > 0 ? '+' : ''}${state.ctSlice} mm`;
+    renderInstrument();
+  });
+
+  function toggleStudyCollapse() {
+    if (state.layout !== 'desktop' && state.layout !== 'tablet-land') return;
+    state.studyCollapsed = !state.studyCollapsed;
+    $('right-inspector').classList.toggle('study-collapsed', state.studyCollapsed);
+    $('study-chevron-svg').style.transform = state.studyCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+    setTimeout(() => { resizeCanvases(); renderAll(); }, 230);
+  }
+  $('study-collapse-btn').addEventListener('click', toggleStudyCollapse);
+  $('instrument-expand-btn').addEventListener('click', toggleStudyCollapse);
+
+  $('preset-ap-btn').addEventListener('click', () => animateAnglesTo(0, 0));
+  $('preset-classic-btn').addEventListener('click', () => snapToOptimal());
+
+  // Study Tabs
+  document.querySelectorAll('#explore-study-tabs .study-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.studyTab = btn.dataset.stab;
+      renderStudyModule();
+    });
+  });
+
+  // Settings Popover Wiring
+  $('opt-realistic-dsa').addEventListener('change', (e) => { state.realisticDsa = e.target.checked; renderAngiogram(); });
+  $('opt-window').addEventListener('input', (e) => { state.windowVal = Number(e.target.value); $('val-window').textContent = `${state.windowVal}%`; renderAngiogram(); });
+  $('opt-level').addEventListener('input', (e) => { state.levelVal = Number(e.target.value); $('val-level').textContent = `${state.levelVal}%`; renderAngiogram(); });
+  $('opt-invert').addEventListener('change', (e) => { state.invert = e.target.checked; renderAngiogram(); });
+  $('opt-artifacts').addEventListener('change', (e) => { state.artifacts = e.target.checked; renderAngiogram(); });
+  document.querySelectorAll('#pps-toggle .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.pps = Number(b.dataset.pps);
+      document.querySelectorAll('#pps-toggle .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      updateHUD();
+    });
+  });
+  document.querySelectorAll('#fov-toggle .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.fov = Number(b.dataset.fov);
+      document.querySelectorAll('#fov-toggle .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      renderAll();
+    });
+  });
+  $('settings-reset-btn').addEventListener('click', () => {
+    state.realisticDsa = true; $('opt-realistic-dsa').checked = true;
+    state.windowVal = 100; $('opt-window').value = 100; $('val-window').textContent = '100%';
+    state.levelVal = 50; $('opt-level').value = 50; $('val-level').textContent = '50%';
+    state.invert = false; $('opt-invert').checked = false;
+    state.artifacts = true; $('opt-artifacts').checked = true;
+    state.fov = 32;
+    document.querySelectorAll('#fov-toggle .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.fov === '32'));
+    renderAll();
+  });
+
+  // Close popovers on outside click
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.popover-card') && !e.target.closest('button')) closeAllPopovers();
+  });
+
+  // Keyboard Shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); triggerBolusReplay(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); state.rot = Math.max(-65, state.rot - 3); renderAll(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); state.rot = Math.min(65, state.rot + 3); renderAll(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); state.tilt = Math.min(40, state.tilt + 3); renderAll(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); state.tilt = Math.max(-40, state.tilt - 3); renderAll(); }
+    else if (e.key === 'r' || e.key === 'R') { state.side = state.side === 'R' ? 'L' : 'R'; state.rot = -state.rot; triggerBolusReplay(); }
+    else if (e.key === '1') { state.modality = 'dsa'; renderAll(); }
+    else if (e.key === '2') { state.modality = 'fluoro'; renderAll(); }
+    else if (e.key === '3') { state.modality = 'road'; renderAll(); }
+    else if (e.key === 'l' || e.key === 'L') {
+      const order = ['off', 'key', 'all'];
+      state.labelsMode = order[(order.indexOf(state.labelsMode) + 1) % 3];
+      renderAll();
+    }
+    else if (e.key === 't' || e.key === 'T') { state.highlightTarget = !state.highlightTarget; renderAll(); }
+    else if (e.key === 'd' || e.key === 'D') { state.highlightDanger = !state.highlightDanger; renderAll(); }
+    else if (e.key === 'c' || e.key === 'C') { state.catheterizeMode = !state.catheterizeMode; if (!state.catheterizeMode) state.catheterVessel = null; renderAll(); }
+    else if (e.key === 'a' || e.key === 'A') { animateAnglesTo(0, 0); }
+    else if (e.key === 'o' || e.key === 'O') { snapToOptimal(); }
+    else if (e.key === 'e' || e.key === 'E') { toggleStudyCollapse(); }
+    else if (e.key === '?') { openShortcutsModal(); }
+    else if (e.key === 'Escape') { closeAllPopovers(); $('procedure-modal').classList.add('hidden'); $('info-modal').classList.add('hidden'); }
+  });
+
+  /* =========================================================================
+     15. SUBTLE LIVE ANIMATION LOOP (Artifacts / Pulse Shimmer / Branch Quiz Pulse)
+  ========================================================================= */
+  let lastFrame = 0;
+  function tick(now) {
+    const interval = state.modality === 'fluoro' ? (1000 / state.pps) : 120;
+    if (now - lastFrame > interval && !state.bolusPlaying && !animAngleReq) {
+      if (state.artifacts || state.mode === 'branch' || state.modality === 'fluoro') {
+        renderAngiogram();
+      }
+      lastFrame = now;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+     16. INITIALIZE
+  ========================================================================= */
+  populateRunOptions();
+  renderStudyModule();
+  applyViewport();
+  triggerBolusReplay();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
+
+<!-- AngioSim Concept B: Precision Split — Verified Interactive Prototype -->
